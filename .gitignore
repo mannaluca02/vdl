@@ -1,0 +1,10 @@
+# Local Spaces snapshot (module PDFs, raw payloads with personal data)
+.idea/
+
+# Python
+.venv/
+__pycache__/
+.ipynb_checkpoints/
+
+# macOS
+.DS_Store
