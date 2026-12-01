@@ -1,0 +1,309 @@
+# Herleitung der Baseline-Konfiguration (#5): Quelle oder begründete Abweichung
+# für jeden Wert in configs/baseline.yaml und für jeden festen Entscheid, der
+# keinen Config-Schlüssel hat.
+#
+# Aufbau einer Zeile (Schlüssel englisch, Inhalt deutsch):
+#   item        Name in der Tabelle
+#   group       core (prägt das Experiment) oder standard (übernommener Code-Standard)
+#   value       Text; {abschnitt.schluessel} wird durch den Config-Wert ersetzt.
+#               Jeder Config-Schlüssel steht in genau einer Zeile. Zeilen ohne
+#               Platzhalter sind feste Entscheide ohne Config-Schlüssel.
+#   sources     Liste aus {text, url}; Code-Links sind Permalinks auf einen Commit
+#   deviation   leer, wenn keine
+#   reason      Begründung der Wahl oder der Abweichung
+#   limitation  true, wenn die Abweichung im Kapitel „Abweichungen vom Paper“ steht
+#
+# Text mit „ #“ in Anführungszeichen setzen, sonst liest YAML den Rest als
+# Kommentar. Seitenzahlen beziehen sich auf references/ddpm_ho2020.pdf.
+
+reference_values:
+  ho2020_cifar_steps:
+    value: 800000
+    source: Ho et al. 2020, Anhang B, S. 14
+  ho2020_cifar_batch:
+    value: 128
+    source: Ho et al. 2020, Anhang B, S. 15
+  ho2020_lr_warmup_steps:
+    value: 5000
+    source: hojonathanho/diffusion, scripts/run_cifar.py, Zeile 134
+  cifar10_train_images:
+    value: 50000
+    source: CIFAR-10, Trainingssplit (Krizhevsky 2009), von Ho et al. über TensorFlow Datasets geladen (S. 15)
+
+rows:
+  # ---------------------------------------------------------------- Diffusion
+  - item: Zeitschritte
+    group: core
+    value: "T = {diffusion.T}"
+    sources:
+      - {text: "Ho et al. 2020, Abschnitt 4, S. 5", url: "https://arxiv.org/abs/2006.11239"}
+      - {text: "run_cifar.py, Z. 135", url: "https://github.com/hojonathanho/diffusion/blob/1e0dceb3b3495bbe19116a5e1b3596cd0706c543/scripts/run_cifar.py#L135"}
+    deviation: ""
+    reason: Im Paper ohne Sweep gewählt und für alle Datensätze gleich. Unverändert, damit die Diffusion selbst nicht zur Variable wird.
+    limitation: false
+
+  - item: Noise Schedule
+    group: core
+    value: "linear, β von {diffusion.beta_start} bis {diffusion.beta_end}"
+    sources:
+      - {text: "Ho et al. 2020, Abschnitt 4, S. 5; Anhang B, S. 14", url: "https://arxiv.org/abs/2006.11239"}
+      - {text: "run_cifar.py, Z. 135", url: "https://github.com/hojonathanho/diffusion/blob/1e0dceb3b3495bbe19116a5e1b3596cd0706c543/scripts/run_cifar.py#L135"}
+    deviation: ""
+    reason: Im Paper aus konstanten, linearen und quadratischen Schedules gewählt, sodass x_T praktisch Standardrauschen ist.
+    limitation: false
+
+  - item: Ziel und Loss
+    group: core
+    value: "ε-Vorhersage, L_simple (MSE über alle Pixel)"
+    sources:
+      - {text: "Ho et al. 2020, Abschnitt 3.4, Gl. 14 und Algorithmus 1, S. 4 und 5", url: "https://arxiv.org/abs/2006.11239"}
+      - {text: "run_cifar.py, Z. 136", url: "https://github.com/hojonathanho/diffusion/blob/1e0dceb3b3495bbe19116a5e1b3596cd0706c543/scripts/run_cifar.py#L136"}
+    deviation: ""
+    reason: Die Variante mit der besten Bildqualität im Paper. Die Forschungsfrage betrifft genau diese Rauschvorhersage.
+    limitation: false
+
+  - item: Sampling
+    group: core
+    value: "Algorithmus 2 über alle T Schritte, σ²_t = β_t (variance = {diffusion.variance})"
+    sources:
+      - {text: "Ho et al. 2020, Abschnitt 3.2, S. 3; Algorithmus 2, S. 4", url: "https://arxiv.org/abs/2006.11239"}
+      - {text: "run_cifar.py, Z. 136 (fixedlarge)", url: "https://github.com/hojonathanho/diffusion/blob/1e0dceb3b3495bbe19116a5e1b3596cd0706c543/scripts/run_cifar.py#L136"}
+    deviation: ""
+    reason: Laut Paper liefern σ²_t = β_t und σ²_t = β̃_t ähnliche Resultate. Der offizielle CIFAR-Lauf verwendet β_t.
+    limitation: false
+
+  - item: Zeitinformation
+    group: core
+    value: "korrekter Zeitschritt (time_conditioning = {diffusion.time_conditioning}), sinusoidales Embedding, in jeden ResBlock addiert"
+    sources:
+      - {text: "Ho et al. 2020, Anhang B, S. 14", url: "https://arxiv.org/abs/2006.11239"}
+      - {text: "unet.py, Z. 49 und 99 bis 103", url: "https://github.com/hojonathanho/diffusion/blob/1e0dceb3b3495bbe19116a5e1b3596cd0706c543/diffusion_tf/models/unet.py#L99-L103"}
+    deviation: ""
+    reason: "Die Baseline der Untersuchung. Das Vergleichsmodell in Phase 2 ändert nur diesen Wert auf „constant“."
+    limitation: false
+
+  # -------------------------------------------------------------- Architektur
+  - item: Auflösung
+    group: core
+    value: "{data.image_size} × {data.image_size} Pixel"
+    sources:
+      - {text: "konzept_mc.md", url: "https://github.com/mannaluca02/vdl/blob/main/konzept_mc.md"}
+    deviation: Im DDPM-Paper nicht belegt, dort 32 × 32 und 256 × 256.
+    reason: Kompromiss aus Rechenbudget und erkennbarer Bildstruktur bei Landschaftsbildern.
+    limitation: true
+
+  - item: Stufen und Kanal-Multiplikatoren
+    group: core
+    value: "channel_mult = {model.channel_mult}"
+    sources:
+      - {text: "Ho et al. 2020, Anhang B, S. 14 (vier Stufen bei 32 × 32)", url: "https://arxiv.org/abs/2006.11239"}
+      - {text: "run_cifar.py, Z. 39", url: "https://github.com/hojonathanho/diffusion/blob/1e0dceb3b3495bbe19116a5e1b3596cd0706c543/scripts/run_cifar.py#L37-L40"}
+      - {text: "Nichol & Dhariwal 2021, script_util.py, Z. 99 bis 104", url: "https://github.com/openai/improved-diffusion/blob/1bc7bbbdc414d83d4abf2ad8cc1446dc36c4e4d5/improved_diffusion/script_util.py#L99-L104"}
+    deviation: Die CIFAR-Topologie wird auf 64 × 64 übertragen. Nichol & Dhariwal verwenden bei 64 × 64 ebenfalls vier Stufen, aber (1, 2, 3, 4) und drei ResBlocks.
+    reason: Bleibt in der Architekturfamilie von Ho et al. Die Variante (1, 2, 3, 4) von Nichol & Dhariwal hätte deutlich mehr Parameter und Rechenzeit.
+    limitation: true
+
+  - item: Basiskanäle
+    group: core
+    value: "{model.base_channels}"
+    sources:
+      - {text: "run_cifar.py, Z. 39 (ch = 128)", url: "https://github.com/hojonathanho/diffusion/blob/1e0dceb3b3495bbe19116a5e1b3596cd0706c543/scripts/run_cifar.py#L37-L40"}
+    deviation: Halbe Breite des CIFAR-Modells.
+    reason: "Rechenbudget auf dem MacBook. Die Parameterzahl steht in Schritt 3. Nicht aus dem Paper ableitbar."
+    limitation: true
+
+  - item: ResBlocks pro Stufe
+    group: core
+    value: "{model.num_res_blocks} im Abwärtspfad, einer mehr im Aufwärtspfad"
+    sources:
+      - {text: "Ho et al. 2020, Anhang B, S. 14", url: "https://arxiv.org/abs/2006.11239"}
+      - {text: "unet.py, Z. 110 und 131", url: "https://github.com/hojonathanho/diffusion/blob/1e0dceb3b3495bbe19116a5e1b3596cd0706c543/diffusion_tf/models/unet.py#L108-L138"}
+    deviation: ""
+    reason: Wie im Original. Der Abwärtspfad legt pro Stufe einen Skip-Tensor mehr ab, als er ResBlocks hat (Eingangsfaltung bzw. Downsampling). Der Aufwärtspfad braucht darum einen Block mehr.
+    limitation: false
+
+  - item: Self-Attention
+    group: core
+    value: "Feature Maps mit Kantenlänge {model.attn_resolutions}, dazu im Mittelblock"
+    sources:
+      - {text: "Ho et al. 2020, Anhang B, S. 14", url: "https://arxiv.org/abs/2006.11239"}
+      - {text: "unet.py, Z. 113 und 120 bis 125", url: "https://github.com/hojonathanho/diffusion/blob/1e0dceb3b3495bbe19116a5e1b3596cd0706c543/diffusion_tf/models/unet.py#L120-L125"}
+    deviation: ""
+    reason: Der Mittelblock enthält im Original immer einen Attention-Block, unabhängig von attn_resolutions. Er gehört zur Topologie des Originals.
+    limitation: false
+
+  - item: Dropout
+    group: core
+    value: "{model.dropout}"
+    sources:
+      - {text: "Ho et al. 2020, Anhang B, S. 14", url: "https://arxiv.org/abs/2006.11239"}
+      - {text: "run_celebahq.py, Z. 136", url: "https://github.com/hojonathanho/diffusion/blob/1e0dceb3b3495bbe19116a5e1b3596cd0706c543/scripts/run_celebahq.py#L136"}
+    deviation: CIFAR, das in der Auflösung am nächsten liegt, verwendet 0.1. Die übrigen Datensätze im Paper verwenden 0.
+    reason: Ho et al. brauchten Dropout gegen Overfitting bei CIFAR über sehr viele Epochen. Hier sind es deutlich weniger Epochen (Rechnung in Schritt 4). Das Risiko von Overfitting bleibt eine Unsicherheit.
+    limitation: true
+
+  - item: Augmentation
+    group: core
+    value: "horizontaler Flip: {data.hflip}"
+    sources:
+      - {text: "Ho et al. 2020, Anhang B, S. 14", url: "https://arxiv.org/abs/2006.11239"}
+      - {text: "run_cifar.py, Z. 137", url: "https://github.com/hojonathanho/diffusion/blob/1e0dceb3b3495bbe19116a5e1b3596cd0706c543/scripts/run_cifar.py#L137"}
+    deviation: ""
+    reason: Im Paper verbessert der Flip die Bildqualität leicht. Gespiegelte Landschaften bleiben plausible Bilder.
+    limitation: false
+
+  # ------------------------------------------------------------- Optimierung
+  - item: Optimizer und Lernrate
+    group: core
+    value: "Adam, Lernrate {train.lr}"
+    sources:
+      - {text: "Ho et al. 2020, Anhang B, S. 14", url: "https://arxiv.org/abs/2006.11239"}
+      - {text: "run_cifar.py, Z. 134", url: "https://github.com/hojonathanho/diffusion/blob/1e0dceb3b3495bbe19116a5e1b3596cd0706c543/scripts/run_cifar.py#L132-L137"}
+    deviation: ""
+    reason: "CIFAR-Wert. Ho et al. senken auf 2 × 10⁻⁵ nur für 256 × 256, weil das Training dort mit der grösseren Lernrate instabil schien. 64 × 64 liegt näher bei CIFAR. Ob die Lernrate stabil ist, zeigt die Loss-Kurve in Schritt 6."
+    limitation: false
+
+  - item: Batchgrösse
+    group: core
+    value: "{train.batch_size}"
+    sources:
+      - {text: "Ho et al. 2020, Anhang B, S. 15", url: "https://arxiv.org/abs/2006.11239"}
+      - {text: "run_celebahq.py, Z. 134", url: "https://github.com/hojonathanho/diffusion/blob/1e0dceb3b3495bbe19116a5e1b3596cd0706c543/scripts/run_celebahq.py#L134"}
+    deviation: Im Paper gehört Batch 64 zu 256 × 256 mit Lernrate 2 × 10⁻⁵. Die Kombination mit 2 × 10⁻⁴ kommt im Paper nicht vor. CIFAR verwendet 128.
+    reason: Halber CIFAR-Batch wegen des Rechenbudgets. Bei fester Schrittzahl halbiert das ungefähr die Rechenzeit.
+    limitation: true
+
+  - item: LR-Warm-up
+    group: core
+    value: "linear über {train.lr_warmup_steps} Schritte"
+    sources:
+      - {text: "run_cifar.py, Z. 134", url: "https://github.com/hojonathanho/diffusion/blob/1e0dceb3b3495bbe19116a5e1b3596cd0706c543/scripts/run_cifar.py#L132-L137"}
+      - {text: "utils.py, Z. 145 bis 148", url: "https://github.com/hojonathanho/diffusion/blob/1e0dceb3b3495bbe19116a5e1b3596cd0706c543/diffusion_tf/utils.py#L145-L148"}
+    deviation: Wert übernommen, Wirkung anders. Der Warm-up nimmt hier einen viel grösseren Anteil des Trainings ein (Rechnung in Schritt 4). Steht nur im Code, nicht im Paper-Text.
+    reason: Der Warm-up stabilisiert die ersten Adam-Schritte. Das hängt nicht von der Gesamtlänge des Trainings ab, darum wörtlich übernommen.
+    limitation: true
+
+  - item: Gradient Clipping
+    group: core
+    value: "globale Norm {train.grad_clip}"
+    sources:
+      - {text: "run_cifar.py, Z. 134", url: "https://github.com/hojonathanho/diffusion/blob/1e0dceb3b3495bbe19116a5e1b3596cd0706c543/scripts/run_cifar.py#L132-L137"}
+      - {text: "utils.py, Z. 173; tpu_utils.py, Z. 164", url: "https://github.com/hojonathanho/diffusion/blob/1e0dceb3b3495bbe19116a5e1b3596cd0706c543/diffusion_tf/tpu_utils/tpu_utils.py#L157-L165"}
+    deviation: Im Original wird pro TPU-Replika mit grad_clip geteilt durch die Zahl der Replikas geclippt, hier einmal auf dem ganzen Batch.
+    reason: Steht nur im Code, nicht im Paper-Text. Auf einem einzelnen Gerät ist das Clipping auf dem ganzen Batch die direkte Entsprechung.
+    limitation: false
+
+  - item: EMA
+    group: core
+    value: "Zerfall {train.ema_decay}, mit Warm-up min(Zerfall, (1 + n) / (10 + n))"
+    sources:
+      - {text: "Ho et al. 2020, Anhang B, S. 15", url: "https://arxiv.org/abs/2006.11239"}
+      - {text: "tpu_utils.py, Z. 89 und 90", url: "https://github.com/hojonathanho/diffusion/blob/1e0dceb3b3495bbe19116a5e1b3596cd0706c543/diffusion_tf/tpu_utils/tpu_utils.py#L89-L90"}
+      - {text: "TensorFlow 1.15, ExponentialMovingAverage, num_updates", url: "https://github.com/tensorflow/tensorflow/blob/3db52be7be81a87c623cdeb7f03d3767521c5246/tensorflow/python/training/moving_averages.py#L351-L357"}
+    deviation: Das Original hat keinen Warm-up. Es übernimmt im ersten Schritt die Gewichte und mittelt danach mit dem vollen Zerfall. Mit Warm-up erreicht der Zerfall den Zielwert in diesem kurzen Training nie, das EMA mittelt über einen kürzeren Zeitraum (Rechnung in Schritt 4).
+    reason: Ohne Warm-up trägt der frühe Zustand des Netzes am Ende des kurzen Trainings noch messbar zum EMA-Modell bei (Rechnung in Schritt 4). Die Formel ist die num_updates-Variante aus TensorFlow.
+    limitation: true
+
+  # ------------------------------------------------------------------ Budget
+  - item: Trainingsschritte
+    group: core
+    value: "{train.steps}"
+    sources:
+      - {text: "Ho et al. 2020, Anhang B, S. 14", url: "https://arxiv.org/abs/2006.11239"}
+    deviation: Weit unter dem Paper (CIFAR 800'000, CelebA-HQ 500'000 Schritte).
+    reason: "Rechenbudget auf dem MacBook. Die tatsächliche Laufzeit steht in Schritt 6."
+    limitation: true
+
+  - item: Wahl des Checkpoints
+    group: core
+    value: "letzter Checkpoint"
+    sources:
+      - {text: "Ho et al. 2020, Anhang B, S. 15", url: "https://arxiv.org/abs/2006.11239"}
+    deviation: Ho et al. berichten das Minimum der FID über den Trainingsverlauf.
+    reason: Bewusst anders. Die Auswahl über die Evaluationsmetrik wäre eine Selektion auf den Evaluationsdaten.
+    limitation: false
+
+  # ------------------------------------------------------------------- Daten
+  - item: Splits
+    group: core
+    value: "Validierungsanteil {data.val_fraction}, stratifiziert, Seed {data.split_seed}; Testset unangetastet"
+    sources:
+      - {text: "eigene Festlegung, siehe Preprocessing", url: "https://github.com/mannaluca02/vdl/issues/6"}
+    deviation: ""
+    reason: Der Validierungssplit wird aus den Trainingsdaten gebildet, damit das Testset für die Schlussauswertung unangetastet bleibt.
+    limitation: false
+
+  - item: Seed der Baseline
+    group: core
+    value: "{seed}"
+    sources:
+      - {text: "konzept_mc.md (drei Seeds)", url: "https://github.com/mannaluca02/vdl/blob/main/konzept_mc.md"}
+    deviation: ""
+    reason: Ho et al. trainieren jedes Modell einmal. Hier laufen drei Seeds, damit die Streuung über Seeds berichtet werden kann.
+    limitation: false
+
+  # ---------------------------------------------- übernommene Code-Standards
+  - item: Adam-Parameter
+    group: standard
+    value: "β₁ = 0.9, β₂ = 0.999, ε = 10⁻⁸"
+    sources:
+      - {text: "Ho et al. 2020, Anhang B, S. 14 („standard values“)", url: "https://arxiv.org/abs/2006.11239"}
+      - {text: "TensorFlow 1.15, adam.py, Z. 39 bis 43", url: "https://github.com/tensorflow/tensorflow/blob/3db52be7be81a87c623cdeb7f03d3767521c5246/tensorflow/python/training/adam.py#L39-L43"}
+    deviation: ""
+    reason: Identisch mit den Standardwerten von PyTorch.
+    limitation: false
+
+  - item: Aktivierung
+    group: standard
+    value: "Swish (SiLU)"
+    sources:
+      - {text: "unet.py, Z. 7 und 8", url: "https://github.com/hojonathanho/diffusion/blob/1e0dceb3b3495bbe19116a5e1b3596cd0706c543/diffusion_tf/models/unet.py#L7-L8"}
+    deviation: ""
+    reason: Wie im Original.
+    limitation: false
+
+  - item: Normalisierung
+    group: standard
+    value: "GroupNorm, 32 Gruppen, ε = 10⁻⁶"
+    sources:
+      - {text: "unet.py, Z. 11 und 12", url: "https://github.com/hojonathanho/diffusion/blob/1e0dceb3b3495bbe19116a5e1b3596cd0706c543/diffusion_tf/models/unet.py#L11-L12"}
+      - {text: "TensorFlow 1.15, group_norm, Z. 173 bis 179", url: "https://github.com/tensorflow/tensorflow/blob/3db52be7be81a87c623cdeb7f03d3767521c5246/tensorflow/contrib/layers/python/layers/normalization.py#L173-L179"}
+    deviation: ""
+    reason: Das Original ruft group_norm ohne Argumente auf, es gelten die TensorFlow-Standardwerte. PyTorch verwendet ε = 10⁻⁵, darum wird ε explizit gesetzt.
+    limitation: false
+
+  - item: Attention-Köpfe
+    group: standard
+    value: "ein Kopf"
+    sources:
+      - {text: "unet.py, Z. 66 bis 84", url: "https://github.com/hojonathanho/diffusion/blob/1e0dceb3b3495bbe19116a5e1b3596cd0706c543/diffusion_tf/models/unet.py#L66-L84"}
+    deviation: ""
+    reason: Wie im Original. Nichol & Dhariwal verwenden vier Köpfe bei gleicher Kanalzahl.
+    limitation: false
+
+  - item: Timestep Embedding
+    group: standard
+    value: "sinusoidal, danach zwei Dense-Schichten auf 4 × Basiskanäle"
+    sources:
+      - {text: "unet.py, Z. 99 bis 103; nn.py, Z. 90", url: "https://github.com/hojonathanho/diffusion/blob/1e0dceb3b3495bbe19116a5e1b3596cd0706c543/diffusion_tf/models/unet.py#L99-L103"}
+    deviation: ""
+    reason: Wie im Original.
+    limitation: false
+
+  - item: Resampling
+    group: standard
+    value: "abwärts Faltung mit Schrittweite 2, aufwärts Nearest Neighbor und Faltung"
+    sources:
+      - {text: "unet.py, Z. 15 bis 34 und 88", url: "https://github.com/hojonathanho/diffusion/blob/1e0dceb3b3495bbe19116a5e1b3596cd0706c543/diffusion_tf/models/unet.py#L15-L34"}
+    deviation: ""
+    reason: Wie im Original (resamp_with_conv = True).
+    limitation: false
+
+  - item: Initialisierung
+    group: standard
+    value: "letzte Faltung jedes ResBlocks, Attention-Projektion und Ausgabefaltung mit null initialisiert"
+    sources:
+      - {text: "unet.py, Z. 53, 80 und 143", url: "https://github.com/hojonathanho/diffusion/blob/1e0dceb3b3495bbe19116a5e1b3596cd0706c543/diffusion_tf/models/unet.py#L53"}
+    deviation: ""
+    reason: "Wie im Original. Jeder Block startet als Identität, das Netz sagt anfangs null voraus. Der Loss bei Initialisierung liegt darum bei 1 (Check 4 in Schritt 5)."
+    limitation: false
