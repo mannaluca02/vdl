@@ -20,6 +20,12 @@ noise prediction? Agreed with the coach. Full concept in `konzept_mc.md`.
   notebook (`src/vdl/checks.py`, `results/checks.json`).
 - Python lives in `.venv` (Python 3.11). Install with
   `pip install -r requirements.txt && pip install -e . --no-deps`.
+- Render the report with the `.venv` activated (or `QUARTO_PYTHON=.venv/bin/python`):
+  `quarto render notebooks/vdl_mini_challenge.ipynb`. Without it Quarto picks
+  the system Python 3.15, which has no Jupyter; `--execute` then fails.
+- Result files and their format: `results/README.md` (contract defined in #3,
+  loaders in `src/vdl/report.py`). The R-rules below are internal: never
+  reference them (R1 to R9) in code, docstrings or the notebook.
 - Tracking: Weights & Biases, project `vdl-mini-challenge`.
 
 ## Layout
@@ -42,7 +48,9 @@ noise prediction? Agreed with the coach. Full concept in `konzept_mc.md`.
 ## Notebook conventions
 
 The notebook follows the format of the earlier DEL mini-challenge: Quarto
-front matter, German prose in Swiss spelling, English code, `Schritt N` for
+front matter, German prose in Swiss spelling, English code (identifiers,
+function and variable names), but German comments, docstrings, error and
+warning messages and plot labels in `src/vdl/` and the notebook, `Schritt N` for
 the first stage, and per hypothesis the labels `**Hypothesen:**`,
 `**Begründung:**`, `**Kursreferenz:**`, then `### Experiment` and `### Fazit`.
 Nine rules apply to every section and every pull request:
@@ -58,7 +66,9 @@ Nine rules apply to every section and every pull request:
 - **R4 No hand-typed numbers.** Tables and sentences that contain numbers are
   generated from the result files.
 - **R5 Significant digits.** `fmt_pm()` rounds every number to its
-  uncertainty. The slides use the same function.
+  uncertainty by the PDG rule (details in its docstring, not in the
+  notebook). Numbers without uncertainty use `fmt_sig()`, exact counts
+  `fmt_count()`. The slides use the same functions.
 - **R6 Metric justification.** The choice of metric is justified in the
   notebook, self-contained.
 - **R7 No distortion.** Images are centre-cropped to a square, then resized,
