@@ -79,7 +79,7 @@ rows:
       - {text: "Ho et al. 2020, Anhang B, S. 14", url: "https://arxiv.org/abs/2006.11239"}
       - {text: "unet.py, Z. 49 und 99 bis 103", url: "https://github.com/hojonathanho/diffusion/blob/1e0dceb3b3495bbe19116a5e1b3596cd0706c543/diffusion_tf/models/unet.py#L99-L103"}
     deviation: ""
-    reason: "Die Baseline der Untersuchung. Das Vergleichsmodell aus #21 ändert nur diesen Wert auf „constant“."
+    reason: "Die Baseline der Untersuchung. Das Vergleichsmodell in Phase 2 ändert nur diesen Wert auf „constant“."
     limitation: false
 
   # -------------------------------------------------------------- Architektur
@@ -100,7 +100,7 @@ rows:
       - {text: "run_cifar.py, Z. 39", url: "https://github.com/hojonathanho/diffusion/blob/1e0dceb3b3495bbe19116a5e1b3596cd0706c543/scripts/run_cifar.py#L37-L40"}
       - {text: "Nichol & Dhariwal 2021, script_util.py, Z. 99 bis 104", url: "https://github.com/openai/improved-diffusion/blob/1bc7bbbdc414d83d4abf2ad8cc1446dc36c4e4d5/improved_diffusion/script_util.py#L99-L104"}
     deviation: Die CIFAR-Topologie wird auf 64 × 64 übertragen. Nichol & Dhariwal verwenden bei 64 × 64 ebenfalls vier Stufen, aber (1, 2, 3, 4) und drei ResBlocks.
-    reason: Bleibt in der Architekturfamilie von Ho et al. (1, 2, 3, 4) hätte deutlich mehr Parameter und Rechenzeit.
+    reason: Bleibt in der Architekturfamilie von Ho et al. Die Variante (1, 2, 3, 4) von Nichol & Dhariwal hätte deutlich mehr Parameter und Rechenzeit.
     limitation: true
 
   - item: Basiskanäle
@@ -109,7 +109,7 @@ rows:
     sources:
       - {text: "run_cifar.py, Z. 39 (ch = 128)", url: "https://github.com/hojonathanho/diffusion/blob/1e0dceb3b3495bbe19116a5e1b3596cd0706c543/scripts/run_cifar.py#L37-L40"}
     deviation: Halbe Breite des CIFAR-Modells.
-    reason: "Rechenbudget auf dem MacBook. Die Parameterzahl misst #8. Nicht aus dem Paper ableitbar."
+    reason: "Rechenbudget auf dem MacBook. Die Parameterzahl steht in Schritt 3. Nicht aus dem Paper ableitbar."
     limitation: true
 
   - item: ResBlocks pro Stufe
@@ -139,7 +139,7 @@ rows:
       - {text: "Ho et al. 2020, Anhang B, S. 14", url: "https://arxiv.org/abs/2006.11239"}
       - {text: "run_celebahq.py, Z. 136", url: "https://github.com/hojonathanho/diffusion/blob/1e0dceb3b3495bbe19116a5e1b3596cd0706c543/scripts/run_celebahq.py#L136"}
     deviation: CIFAR, das in der Auflösung am nächsten liegt, verwendet 0.1. Die übrigen Datensätze im Paper verwenden 0.
-    reason: Ho et al. brauchten Dropout gegen Overfit bei CIFAR über sehr viele Epochen. Hier sind es deutlich weniger Epochen (Rechnung in Schritt 4). Das Risiko der Overfit bleibt eine Unsicherheit.
+    reason: Ho et al. brauchten Dropout gegen Overfitting bei CIFAR über sehr viele Epochen. Hier sind es deutlich weniger Epochen (Rechnung in Schritt 4). Das Risiko von Overfitting bleibt eine Unsicherheit.
     limitation: true
 
   - item: Augmentation
@@ -160,7 +160,7 @@ rows:
       - {text: "Ho et al. 2020, Anhang B, S. 14", url: "https://arxiv.org/abs/2006.11239"}
       - {text: "run_cifar.py, Z. 134", url: "https://github.com/hojonathanho/diffusion/blob/1e0dceb3b3495bbe19116a5e1b3596cd0706c543/scripts/run_cifar.py#L132-L137"}
     deviation: ""
-    reason: "CIFAR-Wert. Ho et al. senken auf 2 × 10⁻⁵ nur für 256 × 256, weil das Training dort mit der grösseren Lernrate instabil schien. 64 × 64 liegt näher bei CIFAR. Ob die Lernrate stabil ist, zeigt die Loss-Kurve in #12."
+    reason: "CIFAR-Wert. Ho et al. senken auf 2 × 10⁻⁵ nur für 256 × 256, weil das Training dort mit der grösseren Lernrate instabil schien. 64 × 64 liegt näher bei CIFAR. Ob die Lernrate stabil ist, zeigt die Loss-Kurve in Schritt 6."
     limitation: false
 
   - item: Batchgrösse
@@ -211,7 +211,7 @@ rows:
     sources:
       - {text: "Ho et al. 2020, Anhang B, S. 14", url: "https://arxiv.org/abs/2006.11239"}
     deviation: Weit unter dem Paper (CIFAR 800'000, CelebA-HQ 500'000 Schritte).
-    reason: "Rechenbudget auf dem MacBook. Die tatsächliche Laufzeit misst #12."
+    reason: "Rechenbudget auf dem MacBook. Die tatsächliche Laufzeit steht in Schritt 6."
     limitation: true
 
   - item: Wahl des Checkpoints
@@ -228,7 +228,7 @@ rows:
     group: core
     value: "Validierungsanteil {data.val_fraction}, stratifiziert, Seed {data.split_seed}; Testset unangetastet"
     sources:
-      - {text: "eigene Festlegung, #6", url: "https://github.com/mannaluca02/vdl/issues/6"}
+      - {text: "eigene Festlegung, siehe Preprocessing", url: "https://github.com/mannaluca02/vdl/issues/6"}
     deviation: ""
     reason: Der Validierungssplit wird aus den Trainingsdaten gebildet, damit das Testset für die Schlussauswertung unangetastet bleibt.
     limitation: false
@@ -239,7 +239,7 @@ rows:
     sources:
       - {text: "konzept_mc.md (drei Seeds)", url: "https://github.com/mannaluca02/vdl/blob/main/konzept_mc.md"}
     deviation: ""
-    reason: Ho et al. trainieren jedes Modell einmal. Hier laufen drei Seeds, damit die Streuung über Seeds berichtet werden kann (R3).
+    reason: Ho et al. trainieren jedes Modell einmal. Hier laufen drei Seeds, damit die Streuung über Seeds berichtet werden kann.
     limitation: false
 
   # ---------------------------------------------- übernommene Code-Standards
@@ -305,5 +305,5 @@ rows:
     sources:
       - {text: "unet.py, Z. 53, 80 und 143", url: "https://github.com/hojonathanho/diffusion/blob/1e0dceb3b3495bbe19116a5e1b3596cd0706c543/diffusion_tf/models/unet.py#L53"}
     deviation: ""
-    reason: "Wie im Original. Jeder Block startet als Identität, das Netz sagt anfangs null voraus. Der Loss bei Initialisierung liegt darum bei 1 (Check 4 in #11)."
+    reason: "Wie im Original. Jeder Block startet als Identität, das Netz sagt anfangs null voraus. Der Loss bei Initialisierung liegt darum bei 1 (Check 4 in Schritt 5)."
     limitation: false
