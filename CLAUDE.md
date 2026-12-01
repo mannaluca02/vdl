@@ -2,18 +2,17 @@
 
 Module workspace for the VDL mini-challenge. Coach: Martin Melchior.
 
-## Status dashboard
+## Topic
 
-**`STATUS.md` must always reflect the current state.** Read it before doing
-anything else in a session. Update it in the same turn as any change to:
-milestone progress, a source arriving or being ruled out, a new blocker, an
-artefact being produced, or a citation correction. Never let it go stale, and
-never report progress that is not written there.
+DDPM (Ho et al. 2020): how important is the timestep information for the
+noise prediction? Agreed with the coach. Full concept in `konzept_mc.md`.
 
 ## Layout
 
-- `STATUS.md`: milestones, sources, blockers, artefacts, next step, corrections
-- `.idea/`: snapshot of the Spaces module (portrait, materials, tasks, posts,
+- `konzept_mc.md`: agreed mini-challenge concept (question, data, experiment,
+  evaluation, resources)
+- `references/`: papers (`ddpm_ho2020.pdf`)
+- `.idea/`: local, gitignored snapshot of the Spaces module (portrait, materials, tasks, posts,
   calendar), see `.idea/README.md` for the extraction log
 - `.idea/assets/`: module PDFs and the shapes1d notebook
 - `.idea/raw/`: raw Inertia payloads, reuse before pulling Spaces again
@@ -21,5 +20,6 @@ never report progress that is not written there.
 ## Authoritative task description
 
 `.idea/assets/SGDS_VDL_Mini_Challenge_HS26.pdf`. `SGDS_VDL_MC_engl.pdf` is the
-older 2024 variant. Grading conflicts with the Spaces portrait are listed in
-`STATUS.md` section 6.
+older 2024 variant. Its grading weights (Baseline 10%, Experiments 20%,
+Final 25%, Presentation 10%, Defence 35%) conflict with the Spaces portrait
+(MC 50% + oral exam 50%); not yet clarified with the coach.
