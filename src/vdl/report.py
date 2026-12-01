@@ -616,6 +616,23 @@ def md(text: str) -> None:
     display(Markdown(text))
 
 
+def md_table(df: pd.DataFrame) -> None:
+    """Gibt eine Tabelle als Markdown aus, damit Links und Hervorhebungen in Zellen wirken.
+
+    Senkrechte Striche in Zellen werden maskiert, Zeilenumbrüche durch Leerzeichen ersetzt.
+    """
+
+    def cell(value: Any) -> str:
+        return str(value).replace("|", "\\|").replace("\n", " ")
+
+    lines = [
+        "| " + " | ".join(cell(c) for c in df.columns) + " |",
+        "|" + "---|" * len(df.columns),
+        *("| " + " | ".join(cell(v) for v in row) + " |" for row in df.itertuples(index=False)),
+    ]
+    md("\n".join(lines))
+
+
 def pending(issue: int, what: str) -> None:
     """Gibt einen sichtbaren Hinweis aus, dass ein Resultat noch fehlt."""
     md(f"> *{what}: Resultate folgen mit #{issue}.*")

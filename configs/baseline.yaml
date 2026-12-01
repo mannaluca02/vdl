@@ -1,0 +1,34 @@
+# Konfiguration der Baseline. Nur Werte, die der Code liest.
+# Quelle oder Abweichung jedes Werts: configs/baseline_provenance.yaml (#5).
+# Zahlen mit Exponent immer mit Punkt und Vorzeichen schreiben (1.0e-4),
+# sonst liest PyYAML sie als Text.
+
+seed: 0
+
+data:
+  image_size: 64
+  val_fraction: 0.2
+  split_seed: 42
+  hflip: true
+
+diffusion:
+  T: 1000
+  beta_start: 1.0e-4
+  beta_end: 0.02
+  variance: beta
+  time_conditioning: "true"
+
+model:
+  base_channels: 64
+  channel_mult: [1, 2, 2, 2]
+  num_res_blocks: 2
+  attn_resolutions: [16]
+  dropout: 0.0
+
+train:
+  lr: 2.0e-4
+  batch_size: 64
+  steps: 30000
+  lr_warmup_steps: 5000
+  grad_clip: 1.0
+  ema_decay: 0.9999
