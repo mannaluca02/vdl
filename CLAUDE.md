@@ -7,6 +7,35 @@ Module workspace for the VDL mini-challenge. Coach: Martin Melchior.
 DDPM (Ho et al. 2020): how important is the timestep information for the
 noise prediction? Agreed with the coach. Full concept in `konzept_mc.md`.
 
+## Language
+
+Everything a person reads is written in German. Only the code itself is
+English. This rule overrides any general default that comments or docstrings
+are written in English.
+
+- **German:** notebook prose, findings and conclusions (`### Fazit`), code
+  comments, docstrings, plot titles, axis labels and legends, printed output,
+  error messages, issues and pull request descriptions.
+- **English:** identifiers (variables, functions, classes, modules), file and
+  folder names, config keys, W&B run names and metric keys, commit messages.
+- German follows Swiss spelling: umlauts ä, ö, ü, always `ss` and never `ß`,
+  no dash as a thought dash, quotation marks „…“.
+- Established technical terms keep their usual form (Timestep Embedding, Loss,
+  Sampling, U-Net, Checkpoint).
+- `CLAUDE.md` itself stays English, because it is an instruction file for
+  agents.
+
+Example:
+
+```python
+def q_sample(schedule, x0, t, noise):
+    """Vorwärtsprozess in geschlossener Form (Ho et al. 2020, Gl. 4)."""
+    # Begründung: Die Konstanten werden pro Bild ausgewählt und auf
+    # (B, 1, 1, 1) gebracht, damit sie mit dem Bildtensor multiplizierbar sind.
+    sqrt_alpha_bar = _extract(schedule.sqrt_alpha_bars, t, x0.shape)
+    ...
+```
+
 ## How the work is organised
 
 - GitHub issues in `mannaluca02/vdl`, titled `[C.NN] …`. `C` is the checkpoint
