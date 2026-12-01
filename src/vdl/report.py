@@ -144,15 +144,16 @@ def _join(rounded: Sequence[Decimal], place: int, unit: str) -> str:
 def _last_digit_place(unc: Decimal) -> int:
     """Zehnerpotenz der letzten signifikanten Stelle von ``unc`` (PDG-Regel).
 
-    Massgebend sind die ersten drei Ziffern der Unsicherheit: 100 bis 354
-    behält zwei signifikante Stellen, 355 bis 949 eine, 950 bis 999 wird auf
-    1000 aufgerundet und behält zwei (aus 0.96 wird 1.0).
+    Massgebend sind die ersten drei Ziffern der Unsicherheit, abgeschnitten und
+    nicht gerundet (0.3546 zählt als 354): 100 bis 354 behält zwei
+    signifikante Stellen, 355 bis 949 eine, 950 bis 999 wird auf 1000
+    aufgerundet und behält zwei (aus 0.96 wird 1.0).
 
     Quelle: Particle Data Group, Navas et al. (2024), *Review of Particle
     Physics*, Introduction, Abschnitt „Rounding“, Phys. Rev. D 110, 030001.
     """
     exponent = unc.adjusted()
-    lead3 = int(_quantize(unc.scaleb(2 - exponent), 0))
+    lead3 = int(unc.scaleb(2 - exponent))  # int() schneidet die Nachkommastellen ab
     n_sig = 2 if lead3 <= 354 else 1
     # Bei 950 bis 999 rundet eine signifikante Stelle beim alten Exponenten
     # auf „10“ auf. Das ist die zweistellige Form beim nächsten Exponenten.
@@ -176,6 +177,8 @@ def fmt_pm(value: float, unc: float, *, unit: str = "") -> str:
     '12.3 ± 1.0'
     >>> fmt_pm(1234.5, 35.5)
     '1230 ± 40'
+    >>> fmt_pm(0.5, 0.3546)
+    '0.50 ± 0.35'
     >>> fmt_pm(3.1e-5, 4e-7)
     '(3.10 ± 0.04) × 10⁻⁵'
     >>> fmt_pm(1.82, 0.05, unit="s")
