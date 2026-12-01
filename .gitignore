@@ -1,10 +1,23 @@
 # Local Spaces snapshot (module PDFs, raw payloads with personal data)
 .idea/
 
+# Private files that must never reach the public repo
+Bewertung_*.xlsx
+
 # Python
 .venv/
 __pycache__/
 .ipynb_checkpoints/
+*.egg-info/
+
+# Data, checkpoints and tracking caches (large or reproducible)
+data/
+checkpoints/
+wandb/
+
+# Rendered notebook
+notebooks/*.html
+notebooks/*_files/
 
 # macOS
 .DS_Store
