@@ -1,0 +1,264 @@
+"""Diffusions-Kern des DDPM nach Ho, Jain & Abbeel (2020).
+
+Inhalt: linearer Beta-Schedule mit abgeleiteten Konstanten, Vorwärtsprozess in
+geschlossener Form (Gl. 4), vereinfachter Loss L_simple (Gl. 14, Algorithmus 1)
+und Sampler (Algorithmus 2).
+
+Index-Konvention: Zeitschritte sind 0-basiert, ``t in {0, ..., T-1}``. Index
+``i`` entspricht im Paper dem Schritt ``t = i + 1``. Das Netz erhält den
+0-basierten Index.
+
+``predict_eps`` ist die einzige Stelle, an der das Netz ``t`` sieht. Das
+Vergleichsmodell aus Checkpoint 2 (konstantes Timestep Embedding) ändert nur
+diese Funktion. Rauschprozess und Sampling-Zeitplan bleiben identisch.
+"""
+
+from __future__ import annotations
+
+from collections.abc import Callable
+from dataclasses import dataclass, fields
+from typing import Literal
+
+import torch
+from torch import Tensor, nn
+
+__all__ = [
+    "TIME_CONDITIONING_MODES",
+    "DiffusionSchedule",
+    "EpsFn",
+    "linear_schedule",
+    "loss_simple",
+    "per_sample_mse",
+    "predict_eps",
+    "q_sample",
+    "sample",
+]
+
+Variance = Literal["beta", "beta_tilde"]
+EpsFn = Callable[[Tensor, Tensor], Tensor]
+"""Rauschvorhersage ``eps_fn(x_t, t) -> eps_hat`` mit ``t`` der Form ``(B,)``."""
+
+TIME_CONDITIONING_MODES: tuple[str, ...] = ("true",)
+
+
+@dataclass(frozen=True, eq=False)
+class DiffusionSchedule:
+    """Feste Konstanten des Vorwärtsprozesses, ein Eintrag pro Zeitschritt (Form ``(T,)``).
+
+    Einmal mit ``schedule.to(device)`` auf das Gerät der Daten verschieben. Ein
+    Schedule auf einem anderen Gerät funktioniert auch, wird dann aber bei
+    jedem Aufruf kopiert.
+    """
+
+    betas: Tensor
+    alphas: Tensor
+    alpha_bars: Tensor
+    alpha_bars_prev: Tensor
+    sqrt_alpha_bars: Tensor
+    sqrt_one_minus_alpha_bars: Tensor
+    sqrt_recip_alphas: Tensor
+    eps_coefs: Tensor
+    """beta_t / sqrt(1 - alpha_bar_t), der Faktor vor eps in Gl. 11."""
+    sigmas: Tensor
+    """Standardabweichung sigma_t des Rückwärtsschritts (Algorithmus 2, Zeile 4)."""
+
+    @property
+    def T(self) -> int:  # noqa: N802 (Notation des Papers)
+        return self.betas.shape[0]
+
+    @property
+    def device(self) -> torch.device:
+        return self.betas.device
+
+    def to(self, device: torch.device | str) -> DiffusionSchedule:
+        return DiffusionSchedule(
+            **{f.name: getattr(self, f.name).to(device) for f in fields(self)}
+        )
+
+
+def linear_schedule(
+    T: int = 1000,  # noqa: N803 (Notation des Papers)
+    beta_start: float = 1e-4,
+    beta_end: float = 0.02,
+    variance: Variance = "beta",
+) -> DiffusionSchedule:
+    """Linearer Beta-Schedule von ``beta_start`` bis ``beta_end`` (Ho et al., Abschnitt 4).
+
+    Die Standardwerte sind die Werte des Papers (T = 1000, Beta von 1e-4 bis
+    0.02). ``variance`` wählt sigma_t^2 des Rückwärtsprozesses (Abschnitt 3.2).
+    """
+    if T < 1:
+        raise ValueError(f"T muss mindestens 1 sein, erhalten: {T}")
+    if not 0.0 < beta_start <= beta_end < 1.0:
+        raise ValueError(
+            "Erwartet 0 < beta_start <= beta_end < 1, "
+            f"erhalten: {beta_start}, {beta_end}"
+        )
+
+    # Begründung: Konstanten in float64 berechnen, erst danach nach float32
+    # wandeln. Das kumulierte Produkt über 1000 Faktoren sammelt sonst
+    # Rundungsfehler an (gleiches Vorgehen wie im offiziellen DDPM-Code).
+    # Explizit auf der CPU, weil MPS kein float64 kennt.
+    betas = torch.linspace(beta_start, beta_end, T, dtype=torch.float64, device="cpu")
+    alphas = 1.0 - betas
+    alpha_bars = torch.cumprod(alphas, dim=0)
+    alpha_bars_prev = torch.cat([alpha_bars.new_ones(1), alpha_bars[:-1]])
+
+    # Begründung: sigma_t^2 = beta_t. Ho et al. (Abschnitt 3.2) berichten für
+    # beta_t und beta_tilde_t ähnliche Resultate. beta_t ist die einfachere Wahl
+    # und optimal für x_0 ~ N(0, I). beta_tilde_t bleibt als Option verfügbar.
+    if variance == "beta":
+        variances = betas
+    elif variance == "beta_tilde":
+        variances = (1.0 - alpha_bars_prev) / (1.0 - alpha_bars) * betas
+    else:
+        raise ValueError(
+            f"Unbekannte variance {variance!r}, erlaubt sind 'beta' und 'beta_tilde'"
+        )
+
+    constants = {
+        "betas": betas,
+        "alphas": alphas,
+        "alpha_bars": alpha_bars,
+        "alpha_bars_prev": alpha_bars_prev,
+        "sqrt_alpha_bars": alpha_bars.sqrt(),
+        "sqrt_one_minus_alpha_bars": (1.0 - alpha_bars).sqrt(),
+        "sqrt_recip_alphas": alphas.rsqrt(),
+        "eps_coefs": betas / (1.0 - alpha_bars).sqrt(),
+        "sigmas": variances.sqrt(),
+    }
+    return DiffusionSchedule(**{k: v.to(torch.float32) for k, v in constants.items()})
+
+
+def _extract(values: Tensor, t: Tensor, x_shape: torch.Size) -> Tensor:
+    """Wählt ``values[t]`` pro Bild und formt auf ``(B, 1, ..., 1)`` für Broadcasting um."""
+    out = values.to(t.device)[t]
+    return out.reshape(t.shape[0], *([1] * (len(x_shape) - 1)))
+
+
+def _randn(
+    shape: tuple[int, ...] | torch.Size,
+    device: torch.device | str,
+    dtype: torch.dtype = torch.float32,
+    generator: torch.Generator | None = None,
+) -> Tensor:
+    """Standardnormalverteiltes Rauschen, auf dem Gerät des Generators gezogen, dann nach ``device`` verschoben."""
+    draw_device = generator.device if generator is not None else device
+    return torch.randn(shape, generator=generator, device=draw_device, dtype=dtype).to(device)
+
+
+def _randint(
+    high: int,
+    shape: tuple[int, ...],
+    device: torch.device | str,
+    generator: torch.Generator | None = None,
+) -> Tensor:
+    """Gleichverteilte ganze Zahlen in ``[0, high)``, auf dem Gerät des Generators gezogen."""
+    draw_device = generator.device if generator is not None else device
+    return torch.randint(0, high, shape, generator=generator, device=draw_device).to(device)
+
+
+def q_sample(schedule: DiffusionSchedule, x0: Tensor, t: Tensor, noise: Tensor) -> Tensor:
+    """Vorwärtsprozess in geschlossener Form (Gl. 4).
+
+    ``x_t = sqrt(alpha_bar_t) * x0 + sqrt(1 - alpha_bar_t) * noise``
+    """
+    return (
+        _extract(schedule.sqrt_alpha_bars, t, x0.shape) * x0
+        + _extract(schedule.sqrt_one_minus_alpha_bars, t, x0.shape) * noise
+    )
+
+
+def predict_eps(
+    model: nn.Module,
+    x_t: Tensor,
+    t: Tensor,
+    time_conditioning: str = "true",
+) -> Tensor:
+    """Rauschvorhersage ``eps_theta(x_t, t)``. Die einzige Stelle, an der das Netz ``t`` sieht.
+
+    ``time_conditioning="true"`` übergibt den korrekten Zeitschritt
+    (Baseline). Die Variante mit konstantem Embedding aus Checkpoint 2 kommt
+    in #21 hier dazu.
+    """
+    if time_conditioning == "true":
+        return model(x_t, t)
+    raise ValueError(
+        f"Unbekanntes time_conditioning {time_conditioning!r}, "
+        f"unterstützt: {TIME_CONDITIONING_MODES}"
+    )
+
+
+def per_sample_mse(eps: Tensor, eps_hat: Tensor) -> Tensor:
+    """Mittlerer quadratischer Fehler pro Bild, gemittelt über alle Dimensionen ausser Batch. Form ``(B,)``."""
+    return (eps - eps_hat).pow(2).flatten(start_dim=1).mean(dim=1)
+
+
+def loss_simple(
+    model: nn.Module,
+    schedule: DiffusionSchedule,
+    x0: Tensor,
+    time_conditioning: str = "true",
+    generator: torch.Generator | None = None,
+) -> Tensor:
+    """L_simple (Gl. 14), eine stochastische Schätzung wie in Algorithmus 1, Zeilen 3 bis 5.
+
+    Zieht pro Bild ``t ~ Uniform{0, ..., T-1}`` und ``eps ~ N(0, I)`` und gibt
+    den Batch-Mittelwert von ``||eps - eps_theta(x_t, t)||^2`` zurück,
+    normiert auf die Anzahl Pixel und Kanäle.
+    """
+    # Begründung: Mittelwert statt Summe über Pixel und Kanäle (Algorithmus 1
+    # schreibt die quadrierte L2-Norm). Das ändert nur die Skala um einen
+    # konstanten Faktor, entspricht dem offiziellen Code und ergibt bei
+    # Initialisierung einen Loss von etwa 1 (Check 4 in #11).
+    t = _randint(schedule.T, (x0.shape[0],), x0.device, generator)
+    noise = _randn(x0.shape, x0.device, x0.dtype, generator)
+    x_t = q_sample(schedule, x0, t, noise)
+    eps_hat = predict_eps(model, x_t, t, time_conditioning)
+    return per_sample_mse(noise, eps_hat).mean()
+
+
+@torch.no_grad()
+def sample(
+    schedule: DiffusionSchedule,
+    eps_fn: EpsFn,
+    shape: tuple[int, ...],
+    device: torch.device | str,
+    generator: torch.Generator | None = None,
+    x_T: Tensor | None = None,  # noqa: N803 (Notation des Papers)
+) -> Tensor:
+    """Sampling nach Algorithmus 2.
+
+    ``eps_fn(x_t, t)`` sagt das Rauschen vorher, typischerweise
+    ``lambda x, t: predict_eps(model, x, t, mode)``. Der Aufrufer muss das
+    Modell in den Eval-Modus setzen (``model.eval()``), sonst bleibt Dropout
+    aktiv. Mit ``x_T`` wird das Startrauschen festgelegt, etwa für gepaarte
+    Seeds. Gibt x_0 begrenzt auf [-1, 1] zurück.
+    """
+    schedule = schedule.to(device)
+    if x_T is None:
+        x = _randn(shape, device, generator=generator)
+    else:
+        if tuple(x_T.shape) != tuple(shape):
+            raise ValueError(
+                f"x_T hat die Form {tuple(x_T.shape)}, erwartet: {tuple(shape)}"
+            )
+        x = x_T.to(device=device, dtype=torch.float32)
+
+    # Begründung: Algorithmus 2 wörtlich, ohne Clipping von x_0 in der Schleife
+    # (der offizielle Code clippt). So unterscheiden sich Baseline und
+    # Vergleichsmodell nur in der Netzeingabe. Nur das Endresultat wird auf den
+    # Datenbereich [-1, 1] begrenzt.
+    # Python-Floats sparen pro Schritt drei Indexzugriffe auf dem Gerät.
+    sqrt_recip_alphas = schedule.sqrt_recip_alphas.tolist()
+    eps_coefs = schedule.eps_coefs.tolist()
+    sigmas = schedule.sigmas.tolist()
+    for i in reversed(range(schedule.T)):
+        t = torch.full((shape[0],), i, device=device, dtype=torch.long)
+        eps_hat = eps_fn(x, t)
+        mean = sqrt_recip_alphas[i] * (x - eps_coefs[i] * eps_hat)
+        if i > 0:
+            x = mean + sigmas[i] * _randn(shape, device, generator=generator)
+        else:
+            x = mean  # z = 0 im letzten Schritt (Algorithmus 2, Zeile 3)
+    return x.clamp(-1.0, 1.0)
