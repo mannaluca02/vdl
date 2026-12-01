@@ -42,8 +42,17 @@ def q_sample(schedule, x0, t, noise):
   (1 baseline, 2 experiments, 3 final submission, 4 presentation and defence),
   `NN` the order. Issue #1 `[0.00]` is the roadmap and lists every placeholder
   that cannot be defined yet (label `needs-results`).
-- One branch and one pull request per issue, the PR closes the issue. Issues
-  are written in German, commits in English.
+- The issues are the plan, there is no separate planning document. Before
+  planning an issue, read it with `gh issue view <n>`, then the issues listed
+  under „Abhängigkeiten“ and the later issues of the same milestone that use
+  its output (`gh issue list --milestone "CP1 Baseline and System Understanding"`).
+  File names, formats and interfaces must match what those issues expect. If
+  two issues contradict each other, raise it instead of choosing silently.
+- Keep it small. This is a mini-challenge: no extra documentation folders, no
+  abstractions or options that no issue asks for.
+- One branch and one pull request per issue. The PR body contains
+  `Closes #<n>` so that merging closes the issue. Issues are written in
+  German, commits in English.
 - No test suite. Correctness is shown by four checks that are visible in the
   notebook (`src/vdl/checks.py`, `results/checks.json`).
 - Python lives in `.venv` (Python 3.11), one per checkout.
