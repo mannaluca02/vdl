@@ -13,13 +13,19 @@ noise prediction? Agreed with the coach. Full concept in `konzept_mc.md`.
   (1 baseline, 2 experiments, 3 final submission, 4 presentation and defence),
   `NN` the order. Issue #1 `[0.00]` is the roadmap and lists every placeholder
   that cannot be defined yet (label `needs-results`).
-- One branch and one pull request per issue (`cp1/1.04-short-name`), the PR
-  closes the issue. Issues are written in German, branches and commits in
-  English.
+- One branch and one pull request per issue, the PR closes the issue. Issues
+  are written in German, commits in English.
 - No test suite. Correctness is shown by four checks that are visible in the
   notebook (`src/vdl/checks.py`, `results/checks.json`).
-- Python lives in `.venv` (Python 3.11). Install with
-  `pip install -r requirements.txt && pip install -e . --no-deps`.
+- Python lives in `.venv` (Python 3.11), one per checkout.
+  `bash scripts/setup.sh` builds it from `requirements.txt`, installs the
+  package in editable mode and checks that `import vdl` resolves to this
+  checkout's `src/`. In a worktree it also links the gitignored local material
+  from the main checkout (`.idea`, `data`, `checkpoints`, `wandb`, private
+  files). The script is idempotent, `--dry-run` shows what it would do. Orca
+  runs it as the repo setup hook for new worktrees.
+- Never share or copy a `.venv` between worktrees: the editable install points
+  at one checkout's `src/`, so a worktree would import main's code.
 - Tracking: Weights & Biases, project `vdl-mini-challenge`.
 
 ## Layout
@@ -32,7 +38,9 @@ noise prediction? Agreed with the coach. Full concept in `konzept_mc.md`.
   duplicate code
 - `configs/`: run configurations (`baseline.yaml`)
 - `results/<run>/`: small result files that the notebook loads, tracked in git
-- `data/`, `checkpoints/`, `wandb/`: gitignored. Large artefacts go to W&B
+- `scripts/setup.sh`: environment and worktree setup
+- `data/`, `checkpoints/`, `wandb/`: gitignored, in a worktree symlinks to the
+  main checkout. Large artefacts go to W&B
 - `references/`: papers (`ddpm_ho2020.pdf`)
 - `.idea/`: local, gitignored snapshot of the Spaces module (portrait, materials, tasks, posts,
   calendar), see `.idea/README.md` for the extraction log

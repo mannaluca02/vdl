@@ -15,7 +15,24 @@ roadmap is [issue #1](https://github.com/mannaluca02/vdl/issues/1).
 
 ## Setup
 
-Python 3.11 is required.
+Python 3.11 is required (`python3.11` on the `PATH`).
+
+```bash
+bash scripts/setup.sh
+source .venv/bin/activate
+```
+
+The script creates `.venv`, installs the pinned versions from
+`requirements.txt`, installs the package in editable mode and checks that
+`import vdl` resolves to this checkout. It can be run again at any time and
+only reinstalls when `requirements.txt` or `pyproject.toml` changed.
+`bash scripts/setup.sh --dry-run` prints the steps without executing them.
+
+In a git worktree the script additionally links the untracked local folders
+(`data/`, `checkpoints/`, `wandb/`) from the main checkout, so downloads and
+checkpoints are shared. Each worktree gets its own `.venv`.
+
+The same steps by hand:
 
 ```bash
 python3.11 -m venv .venv
@@ -34,6 +51,7 @@ dependencies of the package.
 | `notebooks/vdl_mini_challenge.ipynb` | the report notebook (German) |
 | `src/vdl/` | importable package: data, diffusion, U-Net, training, evaluation |
 | `configs/` | run configurations |
+| `scripts/setup.sh` | environment and worktree setup |
 | `results/` | small result files that the notebook loads |
 | `references/` | papers |
 | `konzept_mc.md` | concept agreed with the coach |
