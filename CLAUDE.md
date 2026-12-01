@@ -64,6 +64,12 @@ def q_sample(schedule, x0, t, noise):
   runs it as the repo setup hook for new worktrees.
 - Never share or copy a `.venv` between worktrees: the editable install points
   at one checkout's `src/`, so a worktree would import main's code.
+- Render the report with the `.venv` activated (or `QUARTO_PYTHON=.venv/bin/python`):
+  `quarto render notebooks/vdl_mini_challenge.ipynb`. Without it Quarto picks
+  the system Python 3.15, which has no Jupyter; `--execute` then fails.
+- Result files and their format: `results/README.md` (contract defined in #3,
+  loaders in `src/vdl/report.py`). The R-rules below are internal: never
+  reference them (R1 to R9) in code, docstrings or the notebook.
 - Tracking: Weights & Biases, project `vdl-mini-challenge`.
 
 ## Layout
@@ -104,7 +110,9 @@ Nine rules apply to every section and every pull request:
 - **R4 No hand-typed numbers.** Tables and sentences that contain numbers are
   generated from the result files.
 - **R5 Significant digits.** `fmt_pm()` rounds every number to its
-  uncertainty. The slides use the same function.
+  uncertainty by the PDG rule (details in its docstring, not in the
+  notebook). Numbers without uncertainty use `fmt_sig()`, exact counts
+  `fmt_count()`. The slides use the same functions.
 - **R6 Metric justification.** The choice of metric is justified in the
   notebook, self-contained.
 - **R7 No distortion.** Images are centre-cropped to a square, then resized,
