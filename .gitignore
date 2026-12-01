@@ -1,5 +1,5 @@
 # Local Spaces snapshot (module PDFs, raw payloads with personal data)
-.idea/
+.idea
 
 # Private files that must never reach the public repo
 Bewertung_*.xlsx
@@ -11,9 +11,9 @@ __pycache__/
 *.egg-info/
 
 # Data, checkpoints and tracking caches (large or reproducible)
-data/
-checkpoints/
-wandb/
+data
+checkpoints
+wandb
 
 # Rendered notebook
 notebooks/*.html
