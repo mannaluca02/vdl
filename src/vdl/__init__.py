@@ -1,6 +1,6 @@
 """VDL Mini-Challenge: DDPM auf Intel Image Classification.
 
-Fragestellung: Wie wichtig ist die Information über den Zeitschritt für die
+Forschungsfrage: Wie wichtig ist die Zeitschritt-Information für die
 Rauschvorhersage eines Diffusionsmodells? Siehe konzept_mc.md.
 """
 

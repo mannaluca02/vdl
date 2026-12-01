@@ -7,19 +7,63 @@ Module workspace for the VDL mini-challenge. Coach: Martin Melchior.
 DDPM (Ho et al. 2020): how important is the timestep information for the
 noise prediction? Agreed with the coach. Full concept in `konzept_mc.md`.
 
+## Language
+
+Everything a person reads is written in German. Only the code itself is
+English. This rule overrides any general default that comments or docstrings
+are written in English.
+
+- **German:** notebook prose, findings and conclusions (`### Fazit`), code
+  comments, docstrings, plot titles, axis labels and legends, printed output,
+  error messages, issues and pull request descriptions.
+- **English:** identifiers (variables, functions, classes, modules), file and
+  folder names, config keys, W&B run names and metric keys, commit messages.
+- German follows Swiss spelling: umlauts ä, ö, ü, always `ss` and never `ß`,
+  no dash as a thought dash, quotation marks „…“.
+- Established technical terms keep their usual form (Timestep Embedding, Loss,
+  Sampling, U-Net, Checkpoint).
+- `CLAUDE.md` itself stays English, because it is an instruction file for
+  agents.
+
+Example:
+
+```python
+def q_sample(schedule, x0, t, noise):
+    """Vorwärtsprozess in geschlossener Form (Ho et al. 2020, Gl. 4)."""
+    # Begründung: Die Konstanten werden pro Bild ausgewählt und auf
+    # (B, 1, 1, 1) gebracht, damit sie mit dem Bildtensor multiplizierbar sind.
+    sqrt_alpha_bar = _extract(schedule.sqrt_alpha_bars, t, x0.shape)
+    ...
+```
+
 ## How the work is organised
 
 - GitHub issues in `mannaluca02/vdl`, titled `[C.NN] …`. `C` is the checkpoint
   (1 baseline, 2 experiments, 3 final submission, 4 presentation and defence),
   `NN` the order. Issue #1 `[0.00]` is the roadmap and lists every placeholder
   that cannot be defined yet (label `needs-results`).
-- One branch and one pull request per issue (`cp1/1.04-short-name`), the PR
-  closes the issue. Issues are written in German, branches and commits in
-  English.
+- The issues are the plan, there is no separate planning document. Before
+  planning an issue, read it with `gh issue view <n>`, then the issues listed
+  under „Abhängigkeiten“ and the later issues of the same milestone that use
+  its output (`gh issue list --milestone "CP1 Baseline and System Understanding"`).
+  File names, formats and interfaces must match what those issues expect. If
+  two issues contradict each other, raise it instead of choosing silently.
+- Keep it small. This is a mini-challenge: no extra documentation folders, no
+  abstractions or options that no issue asks for.
+- One branch and one pull request per issue. The PR body contains
+  `Closes #<n>` so that merging closes the issue. Issues are written in
+  German, commits in English.
 - No test suite. Correctness is shown by four checks that are visible in the
   notebook (`src/vdl/checks.py`, `results/checks.json`).
-- Python lives in `.venv` (Python 3.11). Install with
-  `pip install -r requirements.txt && pip install -e . --no-deps`.
+- Python lives in `.venv` (Python 3.11), one per checkout.
+  `bash scripts/setup.sh` builds it from `requirements.txt`, installs the
+  package in editable mode and checks that `import vdl` resolves to this
+  checkout's `src/`. In a worktree it also links the gitignored local material
+  from the main checkout (`.idea`, `data`, `checkpoints`, `wandb`, private
+  files). The script is idempotent, `--dry-run` shows what it would do. Orca
+  runs it as the repo setup hook for new worktrees.
+- Never share or copy a `.venv` between worktrees: the editable install points
+  at one checkout's `src/`, so a worktree would import main's code.
 - Render the report with the `.venv` activated (or `QUARTO_PYTHON=.venv/bin/python`):
   `quarto render notebooks/vdl_mini_challenge.ipynb`. Without it Quarto picks
   the system Python 3.15, which has no Jupyter; `--execute` then fails.
@@ -38,7 +82,9 @@ noise prediction? Agreed with the coach. Full concept in `konzept_mc.md`.
   duplicate code
 - `configs/`: run configurations (`baseline.yaml`)
 - `results/<run>/`: small result files that the notebook loads, tracked in git
-- `data/`, `checkpoints/`, `wandb/`: gitignored. Large artefacts go to W&B
+- `scripts/setup.sh`: environment and worktree setup
+- `data/`, `checkpoints/`, `wandb/`: gitignored, in a worktree symlinks to the
+  main checkout. Large artefacts go to W&B
 - `references/`: papers (`ddpm_ho2020.pdf`)
 - `.idea/`: local, gitignored snapshot of the Spaces module (portrait, materials, tasks, posts,
   calendar), see `.idea/README.md` for the extraction log
@@ -48,9 +94,7 @@ noise prediction? Agreed with the coach. Full concept in `konzept_mc.md`.
 ## Notebook conventions
 
 The notebook follows the format of the earlier DEL mini-challenge: Quarto
-front matter, German prose in Swiss spelling, English code (identifiers,
-function and variable names), but German comments, docstrings, error and
-warning messages and plot labels in `src/vdl/` and the notebook, `Schritt N` for
+front matter, German prose in Swiss spelling, English code, `Schritt N` for
 the first stage, and per hypothesis the labels `**Hypothesen:**`,
 `**Begründung:**`, `**Kursreferenz:**`, then `### Experiment` and `### Fazit`.
 Nine rules apply to every section and every pull request:
