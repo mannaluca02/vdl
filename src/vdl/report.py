@@ -742,6 +742,6 @@ def md_table(df: pd.DataFrame) -> None:
     md("\n".join(lines))
 
 
-def pending(issue: int, what: str) -> None:
+def pending(what: str) -> None:
     """Gibt einen sichtbaren Hinweis aus, dass ein Resultat noch fehlt."""
-    md(f"> *{what}: Resultate folgen mit #{issue}.*")
+    md(f"> *{what}: Resultate folgen.*")

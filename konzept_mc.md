@@ -1,14 +1,14 @@
 # VDL Mini-Challenge: Wie wichtig ist die Information über den Zeitschritt bei Diffusionsmodellen?
 
-**Paper:** Ho, Jain & Abbeel (NeurIPS 2020), *Denoising Diffusion Probabilistic Models*. [Lokales PDF](references/ddpm_ho2020.pdf) · [Frei zugängliches Paper](https://arxiv.org/abs/2006.11239)
+**Paper:** Ho, Jain & Abbeel (NeurIPS 2020), _Denoising Diffusion Probabilistic Models_. [Lokales PDF](references/ddpm_ho2020.pdf) · [Frei zugängliches Paper](https://arxiv.org/abs/2006.11239)
 
-**Zweites Paper:** Sun, Jiang, Zhao & He (ICML 2025), *Is Noise Conditioning Necessary for Denoising Generative Models?* [Frei zugängliches Paper](https://arxiv.org/abs/2502.13129)
+**Zweites Paper:** Sun, Jiang, Zhao & He (ICML 2025), _Is Noise Conditioning Necessary for Denoising Generative Models?_ [Frei zugängliches Paper](https://arxiv.org/abs/2502.13129)
 
-**Status:** Thema mit dem Coach abgestimmt. Offen: Evaluationsplan um eine generative Metrik (FID/KID) oder einen eigenen Klassifikator ergänzen und dabei den Einfluss gemeinsamer Trainingsdaten berücksichtigen (Feedback Coach, 2026-10-27). Die Metrikwahl wird in Issue #4 analysiert und festgelegt.
+**Status:** Thema mit dem Coach abgestimmt. Die Metrik ist in Issue #4 festgelegt (Feedback Coach, 2026-10-27): KID gegen das Testset, kein FID, ein eigener Klassifikator bleibt offen (#25). Begründung im Notebook, Schritt 1.
 
 ## Aufgabe und Lernziel
 
-Ich werde die zentralen Trainings- und Sampling-Algorithmen des Papers in PyTorch implementieren und kleine Farbbilder erzeugen. Der  Datensatz ist Intel Image Classification mit sechs Landschaftsklassen. Die Bilder werden quadratisch zugeschnitten und auf 64 × 64 Pixel verkleinert. Ein kleines U-Net lernt, das zu Bildern hinzugefügte Rauschen vorherzusagen. Ich werde den Vorwärts- und Rückwärtsprozess, die Timestep Embeddings und den Loss für die Rauschvorhersage erklären. Die Methode wird dafür im kleinen Massstab nachgebaut.
+Ich werde die zentralen Trainings- und Sampling-Algorithmen des Papers in PyTorch implementieren und kleine Farbbilder erzeugen. Der Datensatz ist Intel Image Classification mit sechs Landschaftsklassen. Die Bilder werden quadratisch zugeschnitten und auf 64 × 64 Pixel verkleinert. Ein kleines U-Net lernt, das zu Bildern hinzugefügte Rauschen vorherzusagen. Ich werde den Vorwärts- und Rückwärtsprozess, die Timestep Embeddings und den Loss für die Rauschvorhersage erklären. Die Methode wird dafür im kleinen Massstab nachgebaut.
 
 ## Eigene Untersuchung
 
