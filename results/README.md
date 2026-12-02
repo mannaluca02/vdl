@@ -12,7 +12,7 @@ Ein Verzeichnis pro Lauf, `results/<run>/`, benannt als `<config>_s<seed>`
 |---|---|---|
 | `<run>/config.json` | die aufgelöste Konfiguration, mit der der Lauf trainiert wurde | #9 |
 | `<run>/history.csv` | eine Zeile pro geloggtem Schritt, Spalten `step, epoch, train_loss, val_loss`, weitere Spalten erlaubt. `step` und `epoch` sind immer gefüllt, Loss-Spalten dürfen leer sein (Validierung nur alle paar hundert Schritte) | #9 |
-| `<run>/metrics.json` | flaches Dict der skalaren Metriken (z. B. FID/KID, Sampling-Laufzeit) | #10 |
+| `<run>/metrics.json` | flaches Dict der skalaren Metriken (KID mit Streuung, Bezugspunkte, Sampling-Laufzeit) | #10 |
 | `<run>/mse_per_t.csv` | MSE der Rauschvorhersage pro Zeitschritt, Spalten `t, mse, mse_se` (`mse_se`: Standardfehler über die ausgewerteten Bilder) | #10 |
 | `<run>/grid.png` | festes, nicht ausgewähltes Raster erzeugter Bilder | #10 |
 | `checks.json` | Liste der Korrektheitschecks, je ein Objekt mit `name, expected, observed, passed`, weitere Schlüssel erlaubt | #11 |
