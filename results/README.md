@@ -11,7 +11,7 @@ Ein Verzeichnis pro Lauf, `results/<run>/`, benannt als `<config>_s<seed>`
 | Datei | Inhalt | Geschrieben von |
 |---|---|---|
 | `<run>/config.json` | die aufgelöste Konfiguration, mit der der Lauf trainiert wurde | #9 |
-| `<run>/history.csv` | eine Zeile pro geloggtem Schritt, Spalten `step, epoch, train_loss, val_loss`, weitere Spalten erlaubt. `step` und `epoch` sind immer gefüllt, Loss-Spalten dürfen leer sein (Validierung nur alle paar hundert Schritte) | #9 |
+| `<run>/history.csv` | eine Zeile pro geloggtem Schritt, Spalten `step, epoch, train_loss, val_loss`, weitere Spalten erlaubt. `step` und `epoch` sind immer gefüllt, Loss-Spalten dürfen leer sein (Validierung nur alle paar hundert Schritte). `python -m vdl.train` schreibt zusätzlich `val_loss_ema` (Val-Loss der EMA-Gewichte), `lr`, `grad_norm` (globale Norm vor dem Clipping) und `sec_per_step`. `train_loss` und `grad_norm` sind Mittelwerte über das Log-Intervall. Die Zeile mit `step` 0 enthält nur die Val-Werte bei Initialisierung | #9 |
 | `<run>/metrics.json` | flaches Dict der skalaren Metriken (KID mit Streuung, Bezugspunkte, Sampling-Laufzeit) | #10 |
 | `<run>/mse_per_t.csv` | MSE der Rauschvorhersage pro Zeitschritt, Spalten `t, mse, mse_se` (`mse_se`: Standardfehler über die ausgewerteten Bilder) | #10 |
 | `<run>/grid.png` | festes, nicht ausgewähltes Raster erzeugter Bilder | #10 |
