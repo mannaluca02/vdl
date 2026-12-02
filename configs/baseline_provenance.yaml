@@ -224,13 +224,23 @@ rows:
     limitation: false
 
   # ------------------------------------------------------------------- Daten
+  - item: Vorverarbeitung
+    group: core
+    value: "quadratischer Mittelzuschnitt, dann Verkleinerung mit Antialiasing (BOX-Halbierung, dann BICUBIC), Werte linear auf [-1, 1]"
+    sources:
+      - {text: "guided-diffusion, image_datasets.py, Z. 126 bis 143 (center_crop_arr)", url: "https://github.com/openai/guided-diffusion/blob/22e0df8183507e13a7813f8d38d51b072ca1e67c/guided_diffusion/image_datasets.py#L126-L143"}
+      - {text: "Ho et al. 2020, Abschnitt 3.3, S. 4 (Skalierung auf [-1, 1])", url: "https://arxiv.org/abs/2006.11239"}
+    deviation: Ho et al. verwenden CIFAR-10 in der Originalgrösse 32 × 32. Hier werden 150-Pixel-Bilder verkleinert, einige davon sind nicht quadratisch.
+    reason: Der Zuschnitt erhält das Seitenverhältnis, das Antialiasing verhindert Treppeneffekte beim Verkleinern. Gezeigt im Abschnitt Preprocessing.
+    limitation: false
+
   - item: Splits
     group: core
-    value: "Validierungsanteil {data.val_fraction}, stratifiziert, Seed {data.split_seed}; Testset unangetastet"
+    value: "Validierungsanteil {data.val_fraction}, stratifiziert, Seed {data.split_seed}, nach Entfernen der Duplikate; Testset unangetastet"
     sources:
       - {text: "eigene Festlegung, siehe Preprocessing", url: "https://github.com/mannaluca02/vdl/issues/6"}
     deviation: ""
-    reason: Der Validierungssplit wird aus den Trainingsdaten gebildet, damit das Testset für die Schlussauswertung unangetastet bleibt.
+    reason: Der Validierungssplit wird aus den Trainingsdaten gebildet, damit das Testset für die Schlussauswertung unangetastet bleibt. Trainingsbilder, die einem Testbild gleichen, werden entfernt, damit die Evaluation gegen das Testset kein auswendig gelerntes Bild belohnt.
     limitation: false
 
   - item: Seed der Baseline

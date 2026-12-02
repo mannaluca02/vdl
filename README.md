@@ -48,6 +48,20 @@ pip install -e . --no-deps
 `requirements.txt` pinnt die exakten Versionen. `pyproject.toml` nennt die
 direkten Abhängigkeiten des Pakets.
 
+## Daten
+
+```bash
+python -m vdl.data
+```
+
+Lädt Intel Image Classification von HuggingFace in der fixierten Revision nach
+`data/raw/` (eine vorhandene Kopie dort wird wiederverwendet), schneidet die
+Bilder quadratisch zu, verkleinert sie auf 64 × 64, entfernt Duplikate und legt
+die Splits fest. Der Bild-Cache landet in `data/`, die versionierten Dateien
+(Manifest mit den Splits, Kandidatenpaare der Duplikatsuche, Abbildungen) in
+`results/data/`. Der Aufruf dauert rund eine halbe Minute und liefert bei
+gleicher Konfiguration dieselben Dateien.
+
 ## Aufbau
 
 | Pfad | Inhalt |
