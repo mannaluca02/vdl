@@ -27,7 +27,20 @@ Datei                Inhalt                                                     
 <run>/grid.png       festes, nicht ausgewähltes Raster erzeugter Bilder         #10
 checks.json          Liste der Korrektheitschecks, je ein Objekt mit ``name,    #11
                      expected, observed, passed``, weitere Schlüssel erlaubt
+data/manifest.csv    eine Zeile pro Rohbild, Spalten ``id, label,               #6
+                     orig_split, width, height, grayscale, mean_r, mean_g,
+                     mean_b, dup_group, split`` (Mittelwerte pro Kanal im
+                     Zuschnitt, 0 bis 255).
+                     ``split`` ist train, val, test oder duplicate
+data/pairs.csv       Kandidatenpaare der Duplikatsuche, Spalten ``id_a, id_b,   #6
+                     grad_corr, dhash_dist, exact, duplicate``
+data/eda.json        Datensatz, Revision, Bildgrösse, Wertebereich der          #6
+                     Trainingsdaten nach der Umrechnung, Histogramm der
+                     Pixelwerte pro Kanal im Train-Split
+data/*.jpg           Beispielbilder, Zuschnitt, Duplikatpaare an der Grenze     #6
 ===================  =========================================================  ======
+
+``data/`` ist kein Lauf und erscheint nicht in :func:`list_runs`.
 
 Die Ladefunktionen werfen :class:`FileNotFoundError`, wenn ein Lauf oder eine
 Datei fehlt. Das Notebook prüft zuerst :func:`run_exists` bzw.
@@ -56,11 +69,35 @@ METRICS_FILE = "metrics.json"
 MSE_FILE = "mse_per_t.csv"
 GRID_FILE = "grid.png"
 CHECKS_FILE = "checks.json"
+DATA_RESULTS = "data"
+MANIFEST_FILE = "manifest.csv"
+DUP_PAIRS_FILE = "pairs.csv"
+DATA_EDA_FILE = "eda.json"
+DATA_FIGURES: dict[str, str] = {
+    "examples": "examples.jpg",
+    "crop": "crop.jpg",
+    "border_pairs": "border_pairs.jpg",
+}
 
 HISTORY_COLUMNS: tuple[str, ...] = ("step", "epoch", "train_loss", "val_loss")
 HISTORY_COMPLETE_COLUMNS: tuple[str, ...] = ("step", "epoch")
 MSE_COLUMNS: tuple[str, ...] = ("t", "mse", "mse_se")
 CHECK_KEYS: tuple[str, ...] = ("name", "expected", "observed", "passed")
+MANIFEST_COLUMNS: tuple[str, ...] = (
+    "id",
+    "label",
+    "orig_split",
+    "width",
+    "height",
+    "grayscale",
+    "mean_r",
+    "mean_g",
+    "mean_b",
+    "dup_group",
+    "split",
+)
+DUP_PAIR_COLUMNS: tuple[str, ...] = ("id_a", "id_b", "grad_corr", "dhash_dist", "exact", "duplicate")
+SPLITS: tuple[str, ...] = ("train", "val", "test", "duplicate")
 
 # Anzeigenamen der Spalten für Achsen und Legenden. Spalten ohne Eintrag
 # erscheinen unter ihrem Spaltennamen.
@@ -301,7 +338,9 @@ def list_runs() -> list[str]:
     root = results_dir()
     if not root.is_dir():
         return []
-    return sorted(p.name for p in root.iterdir() if p.is_dir() and not p.name.startswith("."))
+    return sorted(
+        p.name for p in root.iterdir() if p.is_dir() and not p.name.startswith(".") and p.name != DATA_RESULTS
+    )
 
 
 def run_exists(run: str, *files: str) -> bool:
@@ -398,6 +437,64 @@ def load_checks() -> pd.DataFrame:
     df = pd.DataFrame(checks)
     _check_columns(df, CHECK_KEYS, path)
     return df
+
+
+def data_results_dir() -> Path:
+    """Gibt ``<repo>/results/data`` zurück (Dateien der Datenaufbereitung)."""
+    return results_dir() / DATA_RESULTS
+
+
+def data_exists() -> bool:
+    """True, wenn Manifest, Kandidatenpaare, ``eda.json`` und alle Abbildungen vorliegen."""
+    names = (MANIFEST_FILE, DUP_PAIRS_FILE, DATA_EDA_FILE, *DATA_FIGURES.values())
+    return all((data_results_dir() / n).is_file() for n in names)
+
+
+def _data_file(name: str) -> Path:
+    path = data_results_dir() / name
+    if not path.is_file():
+        raise FileNotFoundError(f"Datei fehlt: {path}. Erst `python -m vdl.data` ausführen.")
+    return path
+
+
+def load_manifest() -> pd.DataFrame:
+    """Lädt ``results/data/manifest.csv`` und prüft Spalten, ``id`` und ``split``.
+
+    ``dup_group`` ist leer (``""``) für Bilder ohne Duplikat.
+    """
+    path = _data_file(MANIFEST_FILE)
+    df = pd.read_csv(path, dtype={"dup_group": str})
+    _check_columns(df, MANIFEST_COLUMNS, path)
+    df["dup_group"] = df["dup_group"].fillna("")
+    if not df["id"].is_unique:
+        raise ValueError(f"{path}: doppelte Werte in „id“")
+    if unknown := sorted(set(df["split"]) - set(SPLITS)):
+        raise ValueError(f"{path}: unbekannte Splits {unknown}")
+    return df
+
+
+def load_dup_pairs() -> pd.DataFrame:
+    """Lädt ``results/data/pairs.csv`` (Kandidatenpaare der Duplikatsuche)."""
+    path = _data_file(DUP_PAIRS_FILE)
+    df = pd.read_csv(path)
+    _check_columns(df, DUP_PAIR_COLUMNS, path)
+    return df
+
+
+def load_data_eda() -> dict[str, Any]:
+    """Lädt ``results/data/eda.json``."""
+    path = _data_file(DATA_EDA_FILE)
+    eda = _read_json(path)
+    if not isinstance(eda, dict):
+        raise ValueError(f"{path} muss ein JSON-Objekt enthalten, erhalten: {type(eda).__name__}")
+    return eda
+
+
+def data_figure_path(name: str) -> Path:
+    """Pfad einer Abbildung der Datenaufbereitung, ``name`` aus :data:`DATA_FIGURES`."""
+    if name not in DATA_FIGURES:
+        raise ValueError(f"unbekannte Abbildung „{name}“, erlaubt: {sorted(DATA_FIGURES)}")
+    return _data_file(DATA_FIGURES[name])
 
 
 # --------------------------------------------------------------------------
@@ -602,6 +699,18 @@ def show_image(path: str | Path, *, title: str | None = None, ax: plt.Axes | Non
     if title:
         ax.set_title(title)
     return fig
+
+
+def show_file(path: str | Path) -> None:
+    """Bettet eine gespeicherte Abbildung unverändert ins Notebook ein.
+
+    Anders als :func:`show_image` wird nicht neu gerendert. Fotos bleiben so
+    als JPEG klein und das Notebook im Umfang.
+    """
+    from IPython.display import Image as IPImage
+    from IPython.display import display
+
+    display(IPImage(filename=str(Path(path))))
 
 
 # --------------------------------------------------------------------------

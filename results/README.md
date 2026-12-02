@@ -16,9 +16,18 @@ Ein Verzeichnis pro Lauf, `results/<run>/`, benannt als `<config>_s<seed>`
 | `<run>/mse_per_t.csv` | MSE der Rauschvorhersage pro Zeitschritt, Spalten `t, mse, mse_se` (`mse_se`: Standardfehler über die ausgewerteten Bilder) | #10 |
 | `<run>/grid.png` | festes, nicht ausgewähltes Raster erzeugter Bilder | #10 |
 | `checks.json` | Liste der Korrektheitschecks, je ein Objekt mit `name, expected, observed, passed`, weitere Schlüssel erlaubt | #11 |
+| `data/manifest.csv` | eine Zeile pro Rohbild, Spalten `id, label, orig_split, width, height, grayscale, mean_r, mean_g, mean_b, dup_group, split` (`mean_*`: Mittelwert pro Kanal im Zuschnitt, 0 bis 255). `split` ist `train`, `val`, `test` oder `duplicate` (entfernt). Legt die Splits fest | #6 |
+| `data/pairs.csv` | Kandidatenpaare der Duplikatsuche, Spalten `id_a, id_b, grad_corr, dhash_dist, exact, duplicate` | #6 |
+| `data/eda.json` | Datensatz, Revision, Bildgrösse, Wertebereich der Trainingsdaten nach der Umrechnung und Histogramm der Pixelwerte pro Kanal im Train-Split | #6 |
+| `data/*.jpg` | Beispielbilder, Zuschnitt nicht quadratischer Bilder, Duplikatpaare an der Entscheidungsgrenze | #6 |
+
+Die Dateien in `data/` erzeugt `python -m vdl.data` (#6). `data/` ist kein
+Lauf. Der zugehörige Bild-Cache liegt nicht versioniert in `data/` im
+Repo-Wurzelverzeichnis.
 
 Die Ladefunktionen in `src/vdl/report.py` (`load_config`, `load_history`,
-`load_metrics`, `load_mse_per_t`, `grid_path`, `load_checks`) lesen diese
+`load_metrics`, `load_mse_per_t`, `grid_path`, `load_checks`, `load_manifest`,
+`load_dup_pairs`, `load_data_eda`, `data_figure_path`) lesen diese
 Dateien. Sie werfen einen Fehler, wenn eine Datei fehlt oder eine Pflichtspalte
 fehlt. Das Notebook prüft zuerst `run_exists(run, datei)` bzw. `checks_exist()`
 und zeigt sonst einen sichtbaren Hinweis „Resultate folgen“.

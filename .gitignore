@@ -10,8 +10,9 @@ __pycache__/
 .ipynb_checkpoints/
 *.egg-info/
 
-# Data, checkpoints and tracking caches (large or reproducible)
-data
+# Data, checkpoints and tracking caches (large or reproducible).
+# /data only at the repo root: results/data/ holds the tracked split files.
+/data
 checkpoints
 wandb
 
