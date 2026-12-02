@@ -311,9 +311,10 @@ rows:
 
   - item: Initialisierung
     group: standard
-    value: "letzte Faltung jedes ResBlocks, Attention-Projektion und Ausgabefaltung mit null initialisiert"
+    value: "Xavier-uniform, Bias 0. Letzte Faltung jedes ResBlocks, Attention-Projektion und Ausgabefaltung mit null initialisiert"
     sources:
       - {text: "unet.py, Z. 53, 80 und 143", url: "https://github.com/hojonathanho/diffusion/blob/1e0dceb3b3495bbe19116a5e1b3596cd0706c543/diffusion_tf/models/unet.py#L53"}
+      - {text: "nn.py, Z. 10 und 11 (default_init)", url: "https://github.com/hojonathanho/diffusion/blob/1e0dceb3b3495bbe19116a5e1b3596cd0706c543/diffusion_tf/nn.py#L10-L11"}
     deviation: ""
-    reason: "Wie im Original. Jeder Block startet als Identität, das Netz sagt anfangs null voraus. Der Loss bei Initialisierung liegt darum bei 1 (Check 4 in Schritt 5)."
+    reason: "Wie im Original. default_init ist variance_scaling mit fan_avg und Gleichverteilung, also Xavier-uniform. Die Null-Schichten erhalten dort Skala 1e-10, weil TensorFlow Skala 0 nicht zulässt; hier exakt 0, das ist gleichwertig. Jeder Block startet als Identität, das Netz sagt anfangs null voraus. Der Loss bei Initialisierung liegt darum bei 1 (Check 4 in Schritt 5)."
     limitation: false
