@@ -17,6 +17,9 @@ import yaml
 from vdl.report import fmt_count, repo_root
 
 SECTIONS = ("data", "diffusion", "model", "train")
+# Betriebswerte wie Log- und Checkpoint-Intervalle haben keine Literaturquelle
+# und brauchen darum keine Zeile in der Provenance-Datei.
+EXEMPT_SECTIONS = ("logging",)
 ROW_FIELDS = ("item", "group", "value", "sources", "deviation", "reason", "limitation")
 GROUPS = ("core", "standard")
 _PLACEHOLDER = re.compile(r"\{([\w.]+)\}")
@@ -73,12 +76,17 @@ def flatten(cfg: dict[str, Any], prefix: str = "") -> dict[str, Any]:
 def check_provenance(cfg: dict[str, Any], prov: dict[str, Any]) -> None:
     """Prüft, dass jeder Config-Wert in genau einer Zeile mit Quelle steht.
 
+    Ausgenommen sind die Abschnitte in ``EXEMPT_SECTIONS`` (Betriebswerte ohne
+    Literaturquelle). Ein Platzhalter auf einen ihrer Schlüssel bleibt ein Fehler.
+
     Raises:
         ValueError: mit allen gefundenen Fehlern (fehlende Felder, Gruppe,
             Quelle, unbekannter Platzhalter, Schlüssel in keiner oder mehreren Zeilen).
     """
     errors: list[str] = []
-    seen: dict[str, list[str]] = {key: [] for key in flatten(cfg)}
+    seen: dict[str, list[str]] = {
+        key: [] for key in flatten(cfg) if key.split(".", 1)[0] not in EXEMPT_SECTIONS
+    }
     for row in prov["rows"]:
         item = row.get("item", "?")
         if missing := [f for f in ROW_FIELDS if f not in row]:
