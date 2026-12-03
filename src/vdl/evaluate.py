@@ -9,6 +9,9 @@
   auf festen Val-Bildern mit festem Rauschen
 - ``results/<run>/grid.png``: die ersten 64 erzeugten Bilder, nicht ausgewählt
 
+Danach hängt :func:`upload_wandb` Modell und erzeugte Bilder als Artefakte
+und die KID als Summary an den W&B-Run des Trainings.
+
 Entscheid aus #4: Die Bildqualität wird nur mit der Kernel Inception Distance
 (KID, Bińkowski et al. 2018) gemessen, kein FID. Die Begründung steht im
 Notebook, Schritt 1.
@@ -37,6 +40,7 @@ from typing import Any
 import numpy as np
 import pandas as pd
 import torch
+import wandb
 from PIL import Image
 from torch import nn
 from torchvision.utils import make_grid
@@ -45,10 +49,10 @@ from tqdm import tqdm
 from vdl.data import load_split, to_model, to_uint8
 from vdl.diffusion import DiffusionSchedule, linear_schedule, per_sample_mse, predict_eps, q_sample, sample
 from vdl.report import GRID_FILE, METRICS_FILE, MSE_FILE, fmt_count, repo_root, results_dir
-from vdl.train import pick_device
+from vdl.train import WANDB_ENTITY, WANDB_PROJECT, pick_device
 from vdl.unet import build_model
 
-__all__ = ["evaluate", "generate", "inception_features", "kid", "load_ema", "main", "mse_per_t"]
+__all__ = ["evaluate", "generate", "inception_features", "kid", "load_ema", "main", "mse_per_t", "upload_wandb"]
 
 # Erzeugte Bilder pro Modell und Seed. Gleich gross sind die Stichprobe aus dem
 # Train-Split für den Bezugspunkt Real gegen Real und die Rauschbilder.
@@ -88,6 +92,9 @@ MSE_SEED = 2025
 EVAL_BATCH = 125
 FEATURE_BATCH = 100
 GRID_N = 64
+
+# Schlüssel der KID-Werte in metrics.json, je mit Streuung ``<schlüssel>_std``.
+KID_KEYS = ("kid", "kid_train", "kid_real", "kid_noise")
 
 if KID_SUBSET_SIZE >= N_GENERATED:
     raise ValueError("KID_SUBSET_SIZE muss kleiner als N_GENERATED sein")
@@ -357,7 +364,50 @@ def evaluate(
     (run_dir / METRICS_FILE).write_text(json.dumps(metrics, indent=2) + "\n", encoding="utf-8")
     mse_per_t(model, cfg, device).to_csv(run_dir / MSE_FILE, index=False)
     _save_grid(gen["images"], run_dir / GRID_FILE)
+    # Erst nach dem Schreiben der Dateien: Ein Fehler beim Upload verliert keine Resultate.
+    upload_wandb(run, metrics)
     return metrics
+
+
+def upload_wandb(run: str, metrics: dict[str, Any]) -> None:
+    """Hängt Modell, erzeugte Bilder und KID an den W&B-Run des Trainings.
+
+    Artefakte ``model-<run>`` (``final.pt``) und ``samples-<run>``
+    (``samples_n<N>.npz`` und ``grid.png``), die Metriken als Summary
+    ``eval/<schlüssel>``. Auch ein Probelauf mit ``--n-generated`` lädt hoch
+    und überschreibt dann die Summary. Mit ``WANDB_MODE=disabled`` entfällt
+    der Upload.
+
+    Raises:
+        ValueError: wenn ``final.pt`` keine W&B-ID enthält.
+    """
+    ckpt_path = repo_root() / "checkpoints" / run / "final.pt"
+    ckpt = torch.load(ckpt_path, map_location="cpu", weights_only=True)
+    wandb_id = ckpt.get("wandb_id")
+    if not wandb_id:
+        raise ValueError(f"{ckpt_path} enthält keine W&B-ID, Upload nicht möglich. Resultatdateien sind geschrieben.")
+    n_params = sum(t.numel() for t in ckpt["ema"].values())
+    step, n = int(metrics["ckpt_step"]), int(metrics["n_generated"])
+
+    # Begründung: resume="must" statt eines neuen Runs. So liegen Kurven,
+    # Modell, Bilder und Metrik eines Laufs an einer Stelle in W&B.
+    # Der Kontextmanager schliesst den Run auch bei einem Fehler, dann mit Fehlerstatus.
+    with wandb.init(
+        entity=WANDB_ENTITY, project=WANDB_PROJECT, id=wandb_id, resume="must", dir=str(repo_root())
+    ) as wb:
+        model_art = wandb.Artifact(f"model-{run}", type="model", metadata={"ckpt_step": step, "n_params": n_params})
+        model_art.add_file(str(ckpt_path))
+        wb.log_artifact(model_art)
+        samples_art = wandb.Artifact(
+            f"samples-{run}",
+            type="samples",
+            metadata={"n_generated": n, "ckpt_step": step, "sampling_device": metrics["sampling_device"]},
+        )
+        samples_art.add_file(str(repo_root() / "checkpoints" / run / f"samples_n{n}.npz"))
+        samples_art.add_file(str(results_dir() / run / GRID_FILE))
+        wb.log_artifact(samples_art)
+        keys = [*KID_KEYS, *(f"{k}_std" for k in KID_KEYS), "sampling_seconds"]
+        wb.summary.update({f"eval/{k}": metrics[k] for k in keys})
 
 
 def main() -> None:
@@ -368,7 +418,7 @@ def main() -> None:
     parser.add_argument("--subset-size", type=int, default=KID_SUBSET_SIZE, help="nur für einen Probelauf ändern")
     args = parser.parse_args()
     m = evaluate(args.run, args.device, args.n_generated, args.subset_size)
-    for key in ("kid", "kid_train", "kid_real", "kid_noise"):
+    for key in KID_KEYS:
         print(f"{key}: {m[key]:.3e} ± {m[f'{key}_std']:.3e}")
     print(f"Sampling: {m['sampling_seconds']:.0f} s auf {m['sampling_device']}")
     print(f"Dateien: {results_dir() / args.run}")

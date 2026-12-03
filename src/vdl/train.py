@@ -6,7 +6,8 @@
 - ``results/<run>/config.json``: die aufgelöste Konfiguration
 - ``results/<run>/history.csv``: eine Zeile alle ``logging.log_every`` Schritte
 - ``checkpoints/<run>/last.pt``: vollständiger Zustand für die Fortsetzung
-- ``checkpoints/<run>/final.pt``: Gewichte und EMA-Gewichte am Ende (für die Evaluation)
+- ``checkpoints/<run>/final.pt``: Gewichte und EMA-Gewichte am Ende (für die Evaluation),
+  Schlüssel ``step, model, ema, cfg, wandb_id``
 - einen W&B-Run im Projekt ``vdl-mini-challenge`` mit Kurven, Bildrastern und Durchsatz
 
 ``<run>`` ist ``<config>_s<seed>``, sofern ``--run-name`` nichts anderes angibt.
@@ -512,7 +513,11 @@ def train(
         wb.finish(exit_code=1)
         print(f"Abgebrochen bei Schritt {step}. Fortsetzen mit:\n  {_resume_command()}")
         return False
-    _save(ckpt_dir / "final.pt", {"step": step, "model": model.state_dict(), "ema": ema.state_dict(), "cfg": cfg})
+    # Die W&B-ID erlaubt der Evaluation, Modell und Samples an diesen Run zu hängen.
+    _save(
+        ckpt_dir / "final.pt",
+        {"step": step, "model": model.state_dict(), "ema": ema.state_dict(), "cfg": cfg, "wandb_id": wb.id},
+    )
     wb.finish()
     print(f"Fertig: {run_dir / HISTORY_FILE}, {ckpt_dir / 'final.pt'}")
     return True
