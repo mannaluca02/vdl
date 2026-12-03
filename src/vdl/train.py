@@ -6,7 +6,8 @@
 - ``results/<run>/config.json``: die aufgelöste Konfiguration
 - ``results/<run>/history.csv``: eine Zeile alle ``logging.log_every`` Schritte
 - ``checkpoints/<run>/last.pt``: vollständiger Zustand für die Fortsetzung
-- ``checkpoints/<run>/final.pt``: Gewichte und EMA-Gewichte am Ende (für die Evaluation)
+- ``checkpoints/<run>/final.pt``: Gewichte und EMA-Gewichte am Ende (für die Evaluation),
+  Schlüssel ``step, model, ema, cfg, wandb_id``
 - einen W&B-Run im Projekt ``vdl-mini-challenge`` mit Kurven, Bildrastern und Durchsatz
 
 ``<run>`` ist ``<config>_s<seed>``, sofern ``--run-name`` nichts anderes angibt.
@@ -47,7 +48,7 @@ from torchvision.utils import make_grid
 from tqdm import tqdm
 
 from vdl.config import flatten, read_config
-from vdl.data import ImageDataset
+from vdl.data import ImageDataset, to_uint8
 from vdl.diffusion import DiffusionSchedule, linear_schedule, loss_simple, per_sample_mse, predict_eps, q_sample, sample
 from vdl.report import CONFIG_FILE, HISTORY_COLUMNS, HISTORY_FILE, fmt_count, repo_root, results_dir
 from vdl.unet import build_model, count_parameters
@@ -224,13 +225,17 @@ class FixedValidation:
 
 
 @torch.no_grad()
-def sample_grid(ema: nn.Module, cfg: dict[str, Any], schedule: DiffusionSchedule, device: torch.device) -> Tensor:
-    """Bildraster aus dem EMA-Modell, bei jedem Aufruf mit demselben Rauschen (``SAMPLE_SEED``)."""
+def sample_grid(ema: nn.Module, cfg: dict[str, Any], schedule: DiffusionSchedule, device: torch.device) -> np.ndarray:
+    """Bildraster aus dem EMA-Modell als ``uint8`` (``HWC``), bei jedem Aufruf mit demselben Rauschen (``SAMPLE_SEED``)."""
     n, size = int(cfg["logging"]["n_sample"]), int(cfg["data"]["image_size"])
     mode = cfg["diffusion"]["time_conditioning"]
     gen = torch.Generator().manual_seed(SAMPLE_SEED)
     imgs = sample(schedule, lambda x, t: predict_eps(ema, x, t, mode), (n, 3, size, size), device, generator=gen)
-    return make_grid((imgs.cpu() + 1.0) / 2.0, nrow=8, padding=2, pad_value=1.0)
+    # Begründung: wandb.Image skaliert nicht, es wandelt Gleitkommawerte nur
+    # in ganze Zahlen um. Werte in [0, 1] werden so zu 0 und 1, das Raster ist
+    # schwarz. Darum dieselbe Umrechnung nach uint8 wie in der Evaluation.
+    x = torch.from_numpy(to_uint8(imgs)).permute(0, 3, 1, 2)
+    return make_grid(x, nrow=8, padding=2, pad_value=255).permute(1, 2, 0).numpy()
 
 
 # --------------------------------------------------------------------------
@@ -512,7 +517,11 @@ def train(
         wb.finish(exit_code=1)
         print(f"Abgebrochen bei Schritt {step}. Fortsetzen mit:\n  {_resume_command()}")
         return False
-    _save(ckpt_dir / "final.pt", {"step": step, "model": model.state_dict(), "ema": ema.state_dict(), "cfg": cfg})
+    # Die W&B-ID erlaubt der Evaluation, Modell und Samples an diesen Run zu hängen.
+    _save(
+        ckpt_dir / "final.pt",
+        {"step": step, "model": model.state_dict(), "ema": ema.state_dict(), "cfg": cfg, "wandb_id": wb.id},
+    )
     wb.finish()
     print(f"Fertig: {run_dir / HISTORY_FILE}, {ckpt_dir / 'final.pt'}")
     return True
