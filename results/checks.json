@@ -1,0 +1,55 @@
+[
+  {
+    "name": "1 Overfit auf 16 Bildern",
+    "expected": "Loss der letzten 100 Schritte < 10 % der ersten 100; EMA-Samples: Median NN-MSE < 25 % des Bezugswerts, mindestens 7 verschiedene Trainingsbilder getroffen",
+    "observed": "nach 4'000 Schritten: Loss 0.360 → 0.00969; Bezugswert 0.324; EMA: Median NN-MSE 0.0410, 10 von 16 getroffen; roh: Median NN-MSE 0.0903, 6 von 16 getroffen",
+    "passed": true,
+    "steps": 4000,
+    "loss_first": 0.3602360188961029,
+    "loss_last": 0.009689400903880596,
+    "nn_mse_ref_median": 0.32389476895332336,
+    "nn_mse_median_ema": 0.04097824916243553,
+    "n_distinct_ema": 10,
+    "nn_mse_median_raw": 0.09030928462743759,
+    "n_distinct_raw": 6,
+    "nn_ratio_threshold": 0.25,
+    "nn_ratio_threshold_initial": 0.1,
+    "min_distinct": 7,
+    "minutes": 16.553686733333233
+  },
+  {
+    "name": "2a Schedule-Konstanten",
+    "expected": "max. relative Abweichung zur float64-Rechnung < 1 × 10⁻⁶",
+    "observed": "max. relative Abweichung 5.9 × 10⁻⁸ über 11 Konstanten, ᾱ_T = 4.04 × 10⁻⁵",
+    "passed": true,
+    "max_dev": 5.924967027533697e-08,
+    "alpha_bar_T": 4.035829765375676e-05
+  },
+  {
+    "name": "2b x_T ist Standardrauschen",
+    "expected": "Mittelwert 0, Std 1, Korrelation mit x_0 0 (je ± 0.01)",
+    "observed": "Mittelwert -6.7 × 10⁻⁴, Std 1.000, Korrelation 0.0032 (2'788 Val-Bilder)",
+    "passed": true,
+    "mean": -0.0006738849245641591,
+    "std": 1.000007775656087,
+    "corr": 0.003172037420967098,
+    "n_images": 2788
+  },
+  {
+    "name": "3 Sampler mit wahrem Rauschen",
+    "expected": "jeder Schritt wie Gl. 7 (max. Abweichung < 1 × 10⁻⁵), MSE(x̂_0, x_0) < 1 × 10⁻⁸",
+    "observed": "max. Abweichung 7.8 × 10⁻⁷ über 1'000 Schritte, MSE 1.7 × 10⁻¹⁵ (16 Val-Bilder)",
+    "passed": true,
+    "max_dev": 7.817315461622343e-07,
+    "mse": 1.712220351667102e-15
+  },
+  {
+    "name": "4 Loss bei Initialisierung",
+    "expected": "1 ± 3 Standardfehler (Ausgabe 0, Loss = Mittelwert des quadrierten Rauschens)",
+    "observed": "0.99990 ± 0.00024, max. |ε̂| = 0 (2'788 Val-Bilder)",
+    "passed": true,
+    "loss": 0.9998972899730784,
+    "loss_se": 0.00024390478378495204,
+    "out_abs_max": 0.0
+  }
+]
