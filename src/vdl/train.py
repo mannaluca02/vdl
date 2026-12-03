@@ -48,7 +48,7 @@ from torchvision.utils import make_grid
 from tqdm import tqdm
 
 from vdl.config import flatten, read_config
-from vdl.data import ImageDataset
+from vdl.data import ImageDataset, to_uint8
 from vdl.diffusion import DiffusionSchedule, linear_schedule, loss_simple, per_sample_mse, predict_eps, q_sample, sample
 from vdl.report import CONFIG_FILE, HISTORY_COLUMNS, HISTORY_FILE, fmt_count, repo_root, results_dir
 from vdl.unet import build_model, count_parameters
@@ -225,13 +225,17 @@ class FixedValidation:
 
 
 @torch.no_grad()
-def sample_grid(ema: nn.Module, cfg: dict[str, Any], schedule: DiffusionSchedule, device: torch.device) -> Tensor:
-    """Bildraster aus dem EMA-Modell, bei jedem Aufruf mit demselben Rauschen (``SAMPLE_SEED``)."""
+def sample_grid(ema: nn.Module, cfg: dict[str, Any], schedule: DiffusionSchedule, device: torch.device) -> np.ndarray:
+    """Bildraster aus dem EMA-Modell als ``uint8`` (``HWC``), bei jedem Aufruf mit demselben Rauschen (``SAMPLE_SEED``)."""
     n, size = int(cfg["logging"]["n_sample"]), int(cfg["data"]["image_size"])
     mode = cfg["diffusion"]["time_conditioning"]
     gen = torch.Generator().manual_seed(SAMPLE_SEED)
     imgs = sample(schedule, lambda x, t: predict_eps(ema, x, t, mode), (n, 3, size, size), device, generator=gen)
-    return make_grid((imgs.cpu() + 1.0) / 2.0, nrow=8, padding=2, pad_value=1.0)
+    # Begründung: wandb.Image skaliert nicht, es wandelt Gleitkommawerte nur
+    # in ganze Zahlen um. Werte in [0, 1] werden so zu 0 und 1, das Raster ist
+    # schwarz. Darum dieselbe Umrechnung nach uint8 wie in der Evaluation.
+    x = torch.from_numpy(to_uint8(imgs)).permute(0, 3, 1, 2)
+    return make_grid(x, nrow=8, padding=2, pad_value=255).permute(1, 2, 0).numpy()
 
 
 # --------------------------------------------------------------------------
