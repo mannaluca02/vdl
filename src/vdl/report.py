@@ -19,8 +19,9 @@ Datei                Inhalt                                                     
                      ``step`` und ``epoch`` sind immer gefüllt, Loss-Spalten
                      dürfen leer sein (Validierung nur alle paar hundert
                      Schritte)
-<run>/metrics.json   flaches Dict der skalaren Metriken (z. B. FID/KID,         #10
-                     Sampling-Laufzeit)
+<run>/metrics.json   flaches Dict der skalaren Metriken (KID mit Streuung,      #10
+                     Bezugspunkte, Sampling-Laufzeit), Schlüssel siehe
+                     ``results/README.md``
 <run>/mse_per_t.csv  MSE der Rauschvorhersage pro Zeitschritt, Spalten ``t,     #10
                      mse, mse_se`` (``mse_se``: Standardfehler über die
                      ausgewerteten Bilder)
