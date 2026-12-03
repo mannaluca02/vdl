@@ -56,9 +56,14 @@ class DiffusionSchedule:
     alpha_bars_prev: Tensor
     sqrt_alpha_bars: Tensor
     sqrt_one_minus_alpha_bars: Tensor
-    sqrt_recip_alphas: Tensor
-    eps_coefs: Tensor
-    """beta_t / sqrt(1 - alpha_bar_t), der Faktor vor eps in Gl. 11."""
+    sqrt_recip_alpha_bars: Tensor
+    """1 / sqrt(alpha_bar_t), Faktor vor x_t in der Schätzung von x_0."""
+    sqrt_recipm1_alpha_bars: Tensor
+    """sqrt(1 / alpha_bar_t - 1), Faktor vor eps in der Schätzung von x_0."""
+    posterior_mean_coef1: Tensor
+    """Faktor vor x_0 im Posterior-Mittelwert (Gl. 7)."""
+    posterior_mean_coef2: Tensor
+    """Faktor vor x_t im Posterior-Mittelwert (Gl. 7)."""
     sigmas: Tensor
     """Standardabweichung sigma_t des Rückwärtsschritts (Algorithmus 2, Zeile 4)."""
 
@@ -123,8 +128,10 @@ def linear_schedule(
         "alpha_bars_prev": alpha_bars_prev,
         "sqrt_alpha_bars": alpha_bars.sqrt(),
         "sqrt_one_minus_alpha_bars": (1.0 - alpha_bars).sqrt(),
-        "sqrt_recip_alphas": alphas.rsqrt(),
-        "eps_coefs": betas / (1.0 - alpha_bars).sqrt(),
+        "sqrt_recip_alpha_bars": alpha_bars.rsqrt(),
+        "sqrt_recipm1_alpha_bars": (1.0 / alpha_bars - 1.0).sqrt(),
+        "posterior_mean_coef1": alpha_bars_prev.sqrt() * betas / (1.0 - alpha_bars),
+        "posterior_mean_coef2": alphas.sqrt() * (1.0 - alpha_bars_prev) / (1.0 - alpha_bars),
         "sigmas": variances.sqrt(),
     }
     return DiffusionSchedule(**{k: v.to(torch.float32) for k, v in constants.items()})
@@ -227,7 +234,12 @@ def sample(
     generator: torch.Generator | None = None,
     x_T: Tensor | None = None,  # noqa: N803 (Notation des Papers)
 ) -> Tensor:
-    """Sampling nach Algorithmus 2.
+    """Sampling nach Algorithmus 2, mit Begrenzung der x_0-Vorhersage wie im offiziellen Code.
+
+    Pro Schritt: x_0 aus der Rauschvorhersage schätzen, auf [-1, 1] begrenzen,
+    dann ``x_{t-1} = mu_tilde(x_0, x_t) + sigma_t * z`` mit dem
+    Posterior-Mittelwert aus Gl. 7. Ohne die Begrenzung ist das genau
+    Algorithmus 2 (Gl. 11 ist Gl. 7 mit eingesetzter x_0-Schätzung).
 
     ``eps_fn(x_t, t)`` sagt das Rauschen vorher, typischerweise
     ``lambda x, t: predict_eps(model, x, t, mode)``. Der Aufrufer muss das
@@ -245,18 +257,23 @@ def sample(
             )
         x = x_T.to(device=device, dtype=torch.float32)
 
-    # Begründung: Algorithmus 2 wörtlich, ohne Clipping von x_0 in der Schleife
-    # (der offizielle Code clippt). So unterscheiden sich Baseline und
-    # Vergleichsmodell nur in der Netzeingabe. Nur das Endresultat wird auf den
-    # Datenbereich [-1, 1] begrenzt.
-    # Python-Floats sparen pro Schritt drei Indexzugriffe auf dem Gerät.
-    sqrt_recip_alphas = schedule.sqrt_recip_alphas.tolist()
-    eps_coefs = schedule.eps_coefs.tolist()
+    # Begründung: Die x_0-Schätzung wird in jedem Schritt auf [-1, 1] begrenzt,
+    # wie im offiziellen Code (p_sample mit clip_denoised=True). Bei grossem t
+    # verstärkt 1 / sqrt(alpha_bar_t) (bis etwa 160) kleine Fehler der
+    # Rauschvorhersage. Ohne Begrenzung driften die Bilder in die Sättigung,
+    # das zeigte der Overfit-Check in Schritt 5. Baseline und Vergleichsmodell
+    # verwenden denselben Sampler, der Vergleich bleibt fair.
+    # Python-Floats sparen pro Schritt mehrere Indexzugriffe auf dem Gerät.
+    recip = schedule.sqrt_recip_alpha_bars.tolist()
+    recipm1 = schedule.sqrt_recipm1_alpha_bars.tolist()
+    coef1 = schedule.posterior_mean_coef1.tolist()
+    coef2 = schedule.posterior_mean_coef2.tolist()
     sigmas = schedule.sigmas.tolist()
     for i in reversed(range(schedule.T)):
         t = torch.full((shape[0],), i, device=device, dtype=torch.long)
         eps_hat = eps_fn(x, t)
-        mean = sqrt_recip_alphas[i] * (x - eps_coefs[i] * eps_hat)
+        x0_hat = (recip[i] * x - recipm1[i] * eps_hat).clamp(-1.0, 1.0)
+        mean = coef1[i] * x0_hat + coef2[i] * x
         if i > 0:
             x = mean + sigmas[i] * _randn(shape, device, generator=generator)
         else:
