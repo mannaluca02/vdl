@@ -28,6 +28,7 @@ Datei                Inhalt                                                     
 <run>/grid.png       festes, nicht ausgewähltes Raster erzeugter Bilder         #10
 checks.json          Liste der Korrektheitschecks, je ein Objekt mit ``name,    #11
                      expected, observed, passed``, weitere Schlüssel erlaubt
+checks_overfit.jpg   Loss-Kurve und Samples des Overfit-Checks                  #11
 data/manifest.csv    eine Zeile pro Rohbild, Spalten ``id, label,               #6
                      orig_split, width, height, grayscale, mean_r, mean_g,
                      mean_b, dup_group, split`` (Mittelwerte pro Kanal im
@@ -70,6 +71,7 @@ METRICS_FILE = "metrics.json"
 MSE_FILE = "mse_per_t.csv"
 GRID_FILE = "grid.png"
 CHECKS_FILE = "checks.json"
+CHECKS_FIGURE = "checks_overfit.jpg"
 DATA_RESULTS = "data"
 MANIFEST_FILE = "manifest.csv"
 DUP_PAIRS_FILE = "pairs.csv"

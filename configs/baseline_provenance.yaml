@@ -64,12 +64,13 @@ rows:
 
   - item: Sampling
     group: core
-    value: "Algorithmus 2 über alle T Schritte, σ²_t = β_t (variance = {diffusion.variance})"
+    value: "Algorithmus 2 über alle T Schritte, σ²_t = β_t (variance = {diffusion.variance}), Schätzung von x_0 in jedem Schritt auf [-1, 1] begrenzt"
     sources:
       - {text: "Ho et al. 2020, Abschnitt 3.2, S. 3; Algorithmus 2, S. 4", url: "https://arxiv.org/abs/2006.11239"}
       - {text: "run_cifar.py, Z. 136 (fixedlarge)", url: "https://github.com/hojonathanho/diffusion/blob/1e0dceb3b3495bbe19116a5e1b3596cd0706c543/scripts/run_cifar.py#L136"}
-    deviation: ""
-    reason: Laut Paper liefern σ²_t = β_t und σ²_t = β̃_t ähnliche Resultate. Der offizielle CIFAR-Lauf verwendet β_t.
+      - {text: "diffusion_utils_2.py, Z. 151 bis 159 und 186 (clip_denoised)", url: "https://github.com/hojonathanho/diffusion/blob/1e0dceb3b3495bbe19116a5e1b3596cd0706c543/diffusion_tf/diffusion_utils_2.py#L151-L159"}
+    deviation: Die Begrenzung von x_0 steht nur im offiziellen Code, nicht in Algorithmus 2 des Papers.
+    reason: Laut Paper liefern σ²_t = β_t und σ²_t = β̃_t ähnliche Resultate. Der offizielle CIFAR-Lauf verwendet β_t. Ohne Begrenzung drifteten die Samples im Overfit-Check (Schritt 5) in die Sättigung, mit Begrenzung entsprechen sie den Trainingsbildern.
     limitation: false
 
   - item: Zeitinformation
