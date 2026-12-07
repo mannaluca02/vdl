@@ -11,6 +11,10 @@ Index-Konvention: Zeitschritte sind 0-basiert, ``t in {0, ..., T-1}``. Index
 ``predict_eps`` ist die einzige Stelle, an der das Netz ``t`` sieht. Das
 Vergleichsmodell aus Checkpoint 2 (konstantes Timestep Embedding) ändert nur
 diese Funktion. Rauschprozess und Sampling-Zeitplan bleiben identisch.
+
+``python -m vdl.diffusion`` schreibt die Abbildung des Vorwärtsprozesses für
+das Notebook (``results/diffusion_forward.jpg``). Braucht den Bild-Cache aus
+``python -m vdl.data``.
 """
 
 from __future__ import annotations
@@ -279,3 +283,63 @@ def sample(
         else:
             x = mean  # z = 0 im letzten Schritt (Algorithmus 2, Zeile 3)
     return x.clamp(-1.0, 1.0)
+
+
+FORWARD_CLASSES: tuple[str, ...] = ("forest", "glacier", "street")
+"""Klassen der Bilder in der Abbildung des Vorwärtsprozesses, je das erste Val-Bild."""
+FORWARD_STEPS: tuple[int, ...] = (50, 100, 250, 500, 999)
+"""Zeitschritte der Abbildung als 0-basierter Index wie im Code, der letzte Schritt ist ``T - 1``."""
+FORWARD_FIGURE_SEED = 2026
+
+
+def _figure_forward() -> None:
+    """Schreibt ``results/<FORWARD_FIGURE>``: pro Zeile ein Val-Bild und seine Verrauschung nach Gl. 4."""
+    import matplotlib.pyplot as plt
+    import numpy as np
+
+    from vdl.config import read_config
+    from vdl.data import CLASSES, load_split, to_model, to_uint8
+    from vdl.report import FORWARD_FIGURE, fmt_sig, results_dir, set_style
+
+    cfg = read_config("baseline")
+    d = cfg["diffusion"]
+    schedule = linear_schedule(d["T"], d["beta_start"], d["beta_end"], d["variance"])
+    images, labels = load_split("val", cfg["data"]["image_size"])
+    # Begründung: Feste Auswahl (erstes Val-Bild je Klasse in Manifest-Reihenfolge)
+    # und fester Seed, damit die Abbildung bei jedem Lauf gleich ist und nicht
+    # nach Bildqualität ausgesucht wurde. Die Klassen decken Textur (forest),
+    # glatte Flächen (glacier) und Kanten (street) ab.
+    idx = [int(np.flatnonzero(labels == CLASSES.index(c))[0]) for c in FORWARD_CLASSES]
+    x0 = to_model(images[idx])
+    noise = torch.randn(x0.shape, generator=torch.Generator().manual_seed(FORWARD_FIGURE_SEED))
+
+    # Pro Bild dasselbe Rauschen in allen Spalten: Jede Spalte ist die Randverteilung
+    # q(x_t | x_0) aus Gl. 4, kein Pfad der Markov-Kette.
+    columns = [("$x_0$", x0)]
+    for step in FORWARD_STEPS:
+        t = torch.full((x0.shape[0],), step, dtype=torch.long)
+        signal = fmt_sig(schedule.sqrt_alpha_bars[step].item(), 2)
+        columns.append((f"$t = {step}$\n" + r"$\sqrt{\bar\alpha_t}$ = " + signal, q_sample(schedule, x0, t, noise)))
+
+    set_style()
+    fig, axes = plt.subplots(len(idx), len(columns), figsize=(1.45 * len(columns), 1.55 * len(idx)), layout="constrained")
+    for col, (title, batch) in enumerate(columns):
+        thumbs = to_uint8(batch)
+        for row in range(len(idx)):
+            ax = axes[row, col]
+            ax.imshow(thumbs[row])
+            ax.set_xticks([])
+            ax.set_yticks([])
+            if row == 0:
+                ax.set_title(title, fontsize=9)
+            if col == 0:
+                ax.set_ylabel(FORWARD_CLASSES[row], fontsize=9)
+    path = results_dir() / FORWARD_FIGURE
+    # Begründung: JPEG wie die übrigen Fotoabbildungen, damit das Notebook klein bleibt.
+    fig.savefig(path, dpi=90, pil_kwargs={"quality": 85})
+    plt.close(fig)
+    print(f"Geschrieben: {path}")
+
+
+if __name__ == "__main__":
+    _figure_forward()
