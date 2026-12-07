@@ -1,0 +1,45 @@
+{
+  "seed": 1,
+  "data": {
+    "image_size": 64,
+    "val_fraction": 0.2,
+    "split_seed": 42,
+    "hflip": true
+  },
+  "diffusion": {
+    "T": 1000,
+    "beta_start": 0.0001,
+    "beta_end": 0.02,
+    "variance": "beta",
+    "time_conditioning": "true"
+  },
+  "model": {
+    "base_channels": 64,
+    "channel_mult": [
+      1,
+      2,
+      2,
+      2
+    ],
+    "num_res_blocks": 2,
+    "attn_resolutions": [
+      16
+    ],
+    "dropout": 0.0
+  },
+  "train": {
+    "lr": 0.0002,
+    "batch_size": 64,
+    "steps": 30000,
+    "lr_warmup_steps": 5000,
+    "grad_clip": 1.0,
+    "ema_decay": 0.9999
+  },
+  "logging": {
+    "log_every": 100,
+    "val_every": 1000,
+    "ckpt_every": 1000,
+    "sample_every": 5000,
+    "n_sample": 16
+  }
+}
