@@ -17,6 +17,7 @@ Ein Verzeichnis pro Lauf, `results/<run>/`, benannt als `<config>_s<seed>`
 | `<run>/grid.png` | festes, nicht ausgewähltes Raster erzeugter Bilder | #10 |
 | `checks.json` | Liste der Korrektheitschecks, je ein Objekt mit `name, expected, observed, passed`, weitere Schlüssel erlaubt. `expected` und `observed` sind fertig formatierter Text, die zusätzlichen Schlüssel enthalten die Rohwerte (z. B. `loss_first`, `loss_last` von Check 1). `python -m vdl.checks` schreibt die Datei | #11 |
 | `checks_overfit.jpg` | Loss-Kurve des Overfit-Checks, darunter die Samples und das jeweils ähnlichste Trainingsbild | #11 |
+| `diffusion_forward.jpg` | je ein festes Val-Bild aus drei Klassen, nach Gl. 4 mit demselben Rauschen bei festen Zeitschritten verrauscht. `python -m vdl.diffusion` schreibt die Datei | #14 |
 | `data/manifest.csv` | eine Zeile pro Rohbild, Spalten `id, label, orig_split, width, height, grayscale, mean_r, mean_g, mean_b, dup_group, split` (`mean_*`: Mittelwert pro Kanal im Zuschnitt, 0 bis 255). `split` ist `train`, `val`, `test` oder `duplicate` (entfernt). Legt die Splits fest | #6 |
 | `data/pairs.csv` | Kandidatenpaare der Duplikatsuche, Spalten `id_a, id_b, grad_corr, dhash_dist, exact, duplicate` | #6 |
 | `data/eda.json` | Datensatz, Revision, Bildgrösse, Wertebereich der Trainingsdaten nach der Umrechnung und Histogramm der Pixelwerte pro Kanal im Train-Split | #6 |

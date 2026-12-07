@@ -29,6 +29,8 @@ Datei                Inhalt                                                     
 checks.json          Liste der Korrektheitschecks, je ein Objekt mit ``name,    #11
                      expected, observed, passed``, weitere Schlüssel erlaubt
 checks_overfit.jpg   Loss-Kurve und Samples des Overfit-Checks                  #11
+diffusion_forward    drei Val-Bilder, nach Gl. 4 verrauscht bei festen          #14
+.jpg                 Zeitschritten
 data/manifest.csv    eine Zeile pro Rohbild, Spalten ``id, label,               #6
                      orig_split, width, height, grayscale, mean_r, mean_g,
                      mean_b, dup_group, split`` (Mittelwerte pro Kanal im
@@ -72,6 +74,7 @@ MSE_FILE = "mse_per_t.csv"
 GRID_FILE = "grid.png"
 CHECKS_FILE = "checks.json"
 CHECKS_FIGURE = "checks_overfit.jpg"
+FORWARD_FIGURE = "diffusion_forward.jpg"
 DATA_RESULTS = "data"
 MANIFEST_FILE = "manifest.csv"
 DUP_PAIRS_FILE = "pairs.csv"
