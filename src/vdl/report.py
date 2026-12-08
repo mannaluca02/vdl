@@ -618,21 +618,40 @@ def _stack_seeds(runs: Sequence[pd.DataFrame], x: str, col: str, label: str) -> 
 
 
 def plot_mse_per_t(
-    curves: Mapping[str, pd.DataFrame],
+    curves: Mapping[str, pd.DataFrame | Sequence[pd.DataFrame]],
     *,
     logy: bool = True,
     ax: plt.Axes | None = None,
 ) -> Figure:
-    """Zeichnet den MSE der Rauschvorhersage pro Zeitschritt mit ±1 Standardfehler.
+    """Zeichnet den MSE der Rauschvorhersage pro Zeitschritt, eine Farbe pro Label.
 
-    ``curves`` ordnet einem Label eine Tabelle aus :func:`load_mse_per_t` zu.
+    ``curves`` ordnet einem Label eine Tabelle aus :func:`load_mse_per_t` oder
+    eine Liste solcher Tabellen über Seeds zu. Eine einzelne Tabelle wird mit
+    einem Band von ±1 Standardfehler über die Bilder gezeichnet. Bei mehreren
+    Seeds zeigt das Band ±1 Standardabweichung (Nenner n − 1) über die Seeds
+    um ihren Mittelwert, beschränkt auf die gemeinsamen Zeitschritte.
+
+    Raises:
+        ValueError: bei leerer Liste, fehlenden Spalten oder Seeds ohne
+            gemeinsamen Zeitschritt.
     """
     fig, ax = _new_axes(ax)
-    for i, (label, df) in enumerate(curves.items()):
-        _check_columns(df, MSE_COLUMNS, Path(f"<{label}>"))
+    for i, (label, curve) in enumerate(curves.items()):
+        runs = [curve] if isinstance(curve, pd.DataFrame) else list(curve)
+        if not runs:
+            raise ValueError(f"keine MSE-Tabelle für „{label}“ übergeben")
+        for k, df in enumerate(runs):
+            _check_columns(df, MSE_COLUMNS, Path(f"<{label}, Seed {k}>"))
         color = PALETTE[i % len(PALETTE)]
-        ax.plot(df["t"], df["mse"], color=color, label=label)
-        _band(ax, df["t"], df["mse"], df["mse_se"], color, logy)
+        if len(runs) == 1:
+            df = runs[0]
+            ax.plot(df["t"], df["mse"], color=color, label=label)
+            _band(ax, df["t"], df["mse"], df["mse_se"], color, logy)
+            continue
+        stacked = _stack_seeds(runs, "t", "mse", label)
+        mean = stacked.mean(axis=1)
+        ax.plot(mean.index, mean.to_numpy(), color=color, label=f"{label} (n = {len(runs)})")
+        _band(ax, mean.index, mean, stacked.std(axis=1, ddof=1), color, logy)
     if logy:
         ax.set_yscale("log")
     ax.set_xlabel(_display_name("t"))
