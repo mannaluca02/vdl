@@ -1,0 +1,44 @@
+# Konfiguration des Vergleichsmodells (konstantes Timestep Embedding).
+# Identisch mit configs/baseline.yaml bis auf diffusion.time_conditioning.
+# Quelle oder Abweichung jedes Werts: configs/baseline_provenance.yaml.
+# Zahlen mit Exponent immer mit Punkt und Vorzeichen schreiben (1.0e-4),
+# sonst liest PyYAML sie als Text.
+
+seed: 0
+
+data:
+  image_size: 64
+  val_fraction: 0.2
+  split_seed: 42
+  hflip: true
+
+diffusion:
+  T: 1000
+  beta_start: 1.0e-4
+  beta_end: 0.02
+  variance: beta
+  time_conditioning: "constant"
+
+model:
+  base_channels: 64
+  channel_mult: [1, 2, 2, 2]
+  num_res_blocks: 2
+  attn_resolutions: [16]
+  dropout: 0.0
+
+train:
+  lr: 2.0e-4
+  batch_size: 64
+  steps: 30000
+  lr_warmup_steps: 5000
+  grad_clip: 1.0
+  ema_decay: 0.9999
+
+# Betriebswerte ohne Literaturquelle (Intervalle in Trainingsschritten).
+# check_provenance() nimmt diesen Abschnitt von der Prüfung aus.
+logging:
+  log_every: 100
+  val_every: 1000
+  ckpt_every: 1000
+  sample_every: 5000
+  n_sample: 16
