@@ -305,8 +305,14 @@ def count_parameters(model: nn.Module) -> int:
 
 
 def _smoke_check() -> None:
-    """Prüft Ausgabeform, Ausgabe bei Initialisierung und Abhängigkeit von ``t``."""
+    """Prüft Ausgabeform, Ausgabe bei Initialisierung und Abhängigkeit von ``t``.
+
+    Dazu die beiden Modi von :func:`vdl.diffusion.predict_eps`: „true“ liefert
+    genau ``model(x, t)`` (Baseline), bei „constant“ hängt die Ausgabe nicht
+    von ``t`` ab (Vergleichsmodell).
+    """
     from vdl.config import read_config
+    from vdl.diffusion import predict_eps
     from vdl.report import fmt_count, fmt_sig
 
     cfg = read_config("baseline")
@@ -335,11 +341,16 @@ def _smoke_check() -> None:
             out = model.to(device)(xd, t_first)
             a = perturbed.to(device)(xd, t_first)
             b = perturbed(xd, t_last)
+            true_last = predict_eps(perturbed, xd, t_last, "true")
+            const_first = predict_eps(perturbed, xd, t_first, "constant")
+            const_last = predict_eps(perturbed, xd, t_last, "constant")
         diff = (a - b).abs().max().item()
         checks = {
             "Form der Ausgabe gleich wie Eingabe": out.shape == xd.shape,
             "Ausgabe bei Initialisierung genau 0": bool((out == 0).all()),
             f"Ausgabe ändert sich mit t (max. Differenz {fmt_sig(diff)})": diff > 0,
+            "predict_eps „true“ identisch mit model(x, t)": torch.equal(true_last, b),
+            "predict_eps „constant“ hängt nicht von t ab": torch.equal(const_first, const_last),
         }
         for name, ok in checks.items():
             print(f"[{device}] {'ok    ' if ok else 'FEHLER'} {name}")
