@@ -27,6 +27,7 @@ import torch
 from torch import Tensor, nn
 
 __all__ = [
+    "CONSTANT_T",
     "TIME_CONDITIONING_MODES",
     "DiffusionSchedule",
     "EpsFn",
@@ -42,7 +43,16 @@ Variance = Literal["beta", "beta_tilde"]
 EpsFn = Callable[[Tensor, Tensor], Tensor]
 """Rauschvorhersage ``eps_fn(x_t, t) -> eps_hat`` mit ``t`` der Form ``(B,)``."""
 
-TIME_CONDITIONING_MODES: tuple[str, ...] = ("true",)
+TIME_CONDITIONING_MODES: tuple[str, ...] = ("true", "constant")
+
+# Begründung: Im Modus „constant“ erhält das Netz für jedes Bild den Index 0
+# statt des korrekten Zeitschritts. Nach dem sinusoidalen Embedding und den
+# zwei Dense-Schichten wird daraus ein einziger gelernter Vektor. Jeder feste
+# Wert ist darum gleich ausdrucksstark, 0 ist die einfachste Wahl. Rauschprozess
+# und Sampling-Zeitplan bleiben unverändert, nur die Eingabe des Netzes ändert
+# sich (Sun et al. 2025, https://arxiv.org/abs/2502.13129). Das U-Net ist
+# dasselbe, die Parameterzahl darum identisch mit der Baseline.
+CONSTANT_T = 0
 
 
 @dataclass(frozen=True, eq=False)
@@ -189,11 +199,13 @@ def predict_eps(
     """Rauschvorhersage ``eps_theta(x_t, t)``. Die einzige Stelle, an der das Netz ``t`` sieht.
 
     ``time_conditioning="true"`` übergibt den korrekten Zeitschritt
-    (Baseline). Die Variante mit konstantem Embedding aus Checkpoint 2 kommt
-    in #21 hier dazu.
+    (Baseline). ``time_conditioning="constant"`` übergibt für jedes Bild
+    ``CONSTANT_T`` (Vergleichsmodell), die Ausgabe hängt dann nicht von ``t`` ab.
     """
     if time_conditioning == "true":
         return model(x_t, t)
+    if time_conditioning == "constant":
+        return model(x_t, torch.full_like(t, CONSTANT_T))
     raise ValueError(
         f"Unbekanntes time_conditioning {time_conditioning!r}, "
         f"unterstützt: {TIME_CONDITIONING_MODES}"

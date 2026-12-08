@@ -120,7 +120,7 @@ rows:
       - {text: "Ho et al. 2020, Anhang B, S. 14", url: "https://arxiv.org/abs/2006.11239"}
       - {text: "unet.py, Z. 110 und 131", url: "https://github.com/hojonathanho/diffusion/blob/1e0dceb3b3495bbe19116a5e1b3596cd0706c543/diffusion_tf/models/unet.py#L108-L138"}
     deviation: ""
-    reason: Wie im Original. Der Abwärtspfad legt pro Stufe einen Skip-Tensor mehr ab, als er ResBlocks hat (Eingangsfaltung bzw. Downsampling). Der Aufwärtspfad braucht darum einen Block mehr.
+    reason: Wie im Original. Der Abwärtspfad legt pro Stufe einen Skip-Tensor mehr ab, als er ResBlocks hat (Eingangs-Convolution bzw. Downsampling). Der Aufwärtspfad braucht darum einen Block mehr.
     limitation: false
 
   - item: Self-Attention
@@ -194,7 +194,7 @@ rows:
     reason: Steht nur im Code, nicht im Paper-Text. Auf einem einzelnen Gerät ist das Clipping auf dem ganzen Batch die direkte Entsprechung.
     limitation: false
 
-  - item: EMA
+  - item: EMA (Exponential Moving Average)
     group: core
     value: "Zerfall {train.ema_decay}, mit Warm-up min(Zerfall, (1 + n) / (10 + n))"
     sources:
@@ -303,7 +303,7 @@ rows:
 
   - item: Resampling
     group: standard
-    value: "abwärts Faltung mit Schrittweite 2, aufwärts Nearest Neighbor und Faltung"
+    value: "abwärts Convolution mit Schrittweite 2, aufwärts Nearest Neighbor und Convolution"
     sources:
       - {text: "unet.py, Z. 15 bis 34 und 88", url: "https://github.com/hojonathanho/diffusion/blob/1e0dceb3b3495bbe19116a5e1b3596cd0706c543/diffusion_tf/models/unet.py#L15-L34"}
     deviation: ""
@@ -312,7 +312,7 @@ rows:
 
   - item: Initialisierung
     group: standard
-    value: "Xavier-uniform, Bias 0. Letzte Faltung jedes ResBlocks, Attention-Projektion und Ausgabefaltung mit null initialisiert"
+    value: "Xavier-uniform, Bias 0. Letzte Convolution jedes ResBlocks, Attention-Projektion und Ausgabe-Convolution mit null initialisiert"
     sources:
       - {text: "unet.py, Z. 53, 80 und 143", url: "https://github.com/hojonathanho/diffusion/blob/1e0dceb3b3495bbe19116a5e1b3596cd0706c543/diffusion_tf/models/unet.py#L53"}
       - {text: "nn.py, Z. 10 und 11 (default_init)", url: "https://github.com/hojonathanho/diffusion/blob/1e0dceb3b3495bbe19116a5e1b3596cd0706c543/diffusion_tf/nn.py#L10-L11"}
