@@ -53,13 +53,14 @@ Jedes Issue lief nach demselben Muster: Ein Agent plante und setzte um, der Koor
 | ----------------------------- | --------------------------------------------------------------------------------- | ------------------------------------------------------------- | ------------------------------------------------------------------------------- |
 | \[1.04\] Hyperparameter (#41) | Herleitung jedes Werts mit Quelle in `configs/baseline_provenance.yaml`           | Herleitung aus der Literatur verlangt, Rückfragen beantwortet | Koordinator prüfte die Zitate am offiziellen Code und die Seitenzahlen im Paper |
 | \[1.03\] Metriken (#44)       | Entscheidungsgrundlage zu KID, FID und Alternativen, Notebook-Abschnitt Schritt 1 | Nur KID statt KID und FID, 1'000 statt 3'000 erzeugte Bilder  | Belege bei Bińkowski et al. 2018 durch die KI, Review des Koordinators          |
+| \[1.14\] Baseline-Resultate (#53) | Fazits, Farbvergleich der Samples, W&B-Report per Skript, Merge mit dem Freeze-Stand | Farbvergleich verlangt, Aufbau des Reports, Skript und Bibliothek gelöscht, main als Basis beim Merge | Report und Notebook selbst angesehen, Feedback zum Report eingeholt |
 
 
 Die übrigen Issues stehen mit Beschreibung in den Pull Requests #38 bis #50.
 
 ## Werte und Entscheidungen
 
-Drei Beispiele je Art. Alle Werte mit Quelle stehen in `configs/baseline_provenance.yaml`.
+Bis Checkpoint 1 drei Beispiele je Art, danach jeder Wert und Entscheid aus den Pull Requests. Alle Werte mit Quelle stehen in `configs/baseline_provenance.yaml`.
 
 **Von der KI vorgeschlagen:**
 
@@ -69,6 +70,10 @@ Drei Beispiele je Art. Alle Werte mit Quelle stehen in `configs/baseline_provena
 | LR-Warm-up 5'000 Schritte                                | von der KI aus dem offiziellen Code übernommen | Lernkurve angesehen: kein starkes Rauschen, darum beibehalten |
 | KID über 100 Teilmengen mit je 500 Bildern               | Vorschlag der KI nach Bińkowski et al. 2018    | Grund erklären lassen, nicht selbst hergeleitet               |
 | Schwellen des Overfit-Checks (16 Bilder, 4'000 Schritte) | Überlegung der KI                              | übernommen, nicht selbst hergeleitet                          |
+| Farbvergleich gesamt statt pro Klasse (#53)              | Empfehlung der KI, erzeugte Bilder haben keine Klasse | Rückfrage beantwortet, Empfehlung gewählt                |
+| Schwellen „sehr dunkel“ < 40 und „sehr hell“ > 200 (#53) | Vorschlag der KI                               | übernommen, nicht selbst hergeleitet                          |
+| Konkrete Fehlerfälle im Raster (#53)                     | Sichtung des Rasters durch die KI              | nicht separat geprüft                                         |
+| Fehlende Raster von Seed 2 in W&B nachgeladen (#53)      | Ursache (Netzausfall) von der KI gefunden      | Upload verlangt, Bilder im Lauf angesehen                     |
 
 
 **Aus dem Paper übernommen** (Ho et al. 2020, Anhang B):
@@ -89,3 +94,6 @@ Drei Beispiele je Art. Alle Werte mit Quelle stehen in `configs/baseline_provena
 | Nur KID, kein FID                         | Die KI hatte KID und FID empfohlen |
 | 1'000 erzeugte Bilder pro Modell und Seed | Die KI hatte 3'000 empfohlen       |
 | Split 80/20, stratifiziert                | wie in der DEL-Mini-Challenge      |
+| Mittlere Farbe der Samples prüfen (#53)   | eigene Idee, wie in der explorativen Analyse |
+| Report-Skript und `wandb-workspaces` gelöscht (#53) | Die KI hatte empfohlen, beides zu behalten |
+| Finale Raster aus dem W&B-Report entfernt, Schieberegler behalten (#53) | eigene Gestaltung des Reports |
