@@ -49,7 +49,7 @@ Jedes Issue lief nach demselben Muster: Ein Agent plante und setzte um, der Koor
 | Issue (PR) | Was die KI gemacht hat | Was Luca entschieden hat | Wie geprüft |
 |---|---|---|---|
 | [1.04] Hyperparameter (#41) | Herleitung jedes Werts mit Quelle in `configs/baseline_provenance.yaml` | Herleitung aus der Literatur verlangt, Rückfragen beantwortet | Koordinator prüfte die Zitate am offiziellen Code und die Seitenzahlen im Paper |
-| [1.10] Korrektheitschecks (#46) | Checks umgesetzt, Begrenzung von x_0 im Sampler vorgeschlagen | Begrenzung angenommen, Bewertung an den EMA-Gewichten nach Empfehlung des Koordinators | Review des Koordinators, Fazit offen geschärft |
+| [1.03] Metriken (#44) | Entscheidungsgrundlage zu KID, FID und Alternativen, Notebook-Abschnitt Schritt 1 | Nur KID statt KID und FID, 1'000 statt 3'000 erzeugte Bilder | Belege bei Bińkowski et al. 2018 durch die KI, Review des Koordinators |
 
 Die übrigen Issues stehen mit Beschreibung in den Pull Requests #38 bis #50.
 
