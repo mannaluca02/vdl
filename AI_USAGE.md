@@ -6,50 +6,54 @@ Grundlage sind die Chatverläufe, die Issues, die Pull Requests und die Commits.
 
 ## Werkzeuge
 
-| Werkzeug | Einsatz | Zeitraum |
-|---|---|---|
-| Codex (OpenAI, `gpt-6.1-sol`) | Themenfindung, Entwurf und Übersetzung von `konzept_mc.md`, Vorbereitung des Initial Agreement, Fragen zur Metrik nach den Coach-Gesprächen. Zweite Meinung zur Issue-Planung bis Checkpoint 1 | 2026-10-10 bis 2026-12-01 |
-| Claude Code (Anthropic, `claude-opus-5`, `claude-opus-5-5`, `claude-fable-5-2`), Koordinator-Chat im Hauptcheckout | Plan und alle Issues, Review von Plänen und Pull Requests, Antworten auf Fragen, Erklärseiten (lokal, nicht im Repo), Antrag für das AWS-Kontingent im Browser, Fazit-Texte, Freeze von Checkpoint 1 | ab 2026-12-01 |
-| Claude Code, ein Agent-Chat pro Issue | je ein eigener Orca-Worktree: Plan mit Rückfragen, Umsetzung, Commit und Pull Request | ab 2026-12-01 |
-| Claude Code, Subagenten | Code-Review durch einen Python-Reviewer in PR #41, #45, #47 und #50 | ab 2026-12-01 |
-| Claude Code, weitere Chats | Modul-Workspace, Frage nach Best Practice für Training ausserhalb des Notebooks (2026-09), Erklärungen zum Paper (2026-10), `scripts/setup.sh`, Rückfragen zu Seeds und KID-Tabelle (2026-12-08) | 2026-09 bis 2026-12 |
+
+| Werkzeug                                                                                                           | Einsatz                                                                                                                                                                                              | Zeitraum                  |
+| ------------------------------------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------- |
+| Codex (OpenAI, `gpt-6.1-sol`)                                                                                      | Themenfindung, Entwurf und Übersetzung von `konzept_mc.md`, Vorbereitung des Initial Agreement, Fragen zur Metrik nach den Coach-Gesprächen. Zweite Meinung zur Issue-Planung bis Checkpoint 1       | 2026-10-10 bis 2026-12-01 |
+| Claude Code (Anthropic, `claude-opus-5`, `claude-opus-5-5`, `claude-fable-5-2`), Koordinator-Chat im Hauptcheckout | Plan und alle Issues, Review von Plänen und Pull Requests, Antworten auf Fragen, Erklärseiten (lokal, nicht im Repo), Antrag für das AWS-Kontingent im Browser, Fazit-Texte, Freeze von Checkpoint 1 | ab 2026-12-01             |
+| Claude Code, ein Agent-Chat pro Issue                                                                              | je ein eigener Orca-Worktree: Plan mit Rückfragen, Umsetzung, Commit und Pull Request                                                                                                                | ab 2026-12-01             |
+| Claude Code, Subagenten                                                                                            | Code-Review durch einen Python-Reviewer in PR #41, #45, #47 und #50                                                                                                                                  | ab 2026-12-01             |
+| Claude Code, weitere Chats                                                                                         | Modul-Workspace, Frage nach Best Practice für Training ausserhalb des Notebooks (2026-09), Erklärungen zum Paper (2026-10), `scripts/setup.sh`, Rückfragen zu Seeds und KID-Tabelle (2026-12-08)     | 2026-09 bis 2026-12       |
+
 
 ## Arbeitsweise
 
 - **Plan als Issues.** Luca gab Ziel und Rahmen vor (Notebook-Format wie in seiner
-  DEL-Mini-Challenge, W&B, nummerierte Issues bis Checkpoint 1). Die KI entwarf den
-  Plan. Luca forderte sechs Änderungen, bevor er ihn freigab: Metrik erst analysieren,
-  Split 80/20, kein Probelauf, keine Testsuite, kürzere Gesamtlaufzeit, Eckwerte aus
-  der Literatur herleiten. Danach legte die KI die Issues an.
+DEL-Mini-Challenge, W&B, nummerierte Issues bis Checkpoint 1). Die KI entwarf den
+Plan. Luca forderte sechs Änderungen, bevor er ihn freigab: Metrik erst analysieren,
+Split 80/20, kein Probelauf, keine Testsuite, kürzere Gesamtlaufzeit, Eckwerte aus
+der Literatur herleiten. Danach legte die KI die Issues an.
 - **Ein Agent pro Issue.** Der Agent stellt Rückfragen, Luca beantwortet sie. In 48 von
-  54 Rückfragen mit einer empfohlenen Option wählte er die Empfehlung der KI, sonst
-  antwortete er selbst. Commit und Pull Request nur auf seine Anweisung.
+54 Rückfragen mit einer empfohlenen Option wählte er die Empfehlung der KI, sonst
+antwortete er selbst. Commit und Pull Request nur auf seine Anweisung.
 - **Zweite KI als Prüfer.** Der Koordinator-Chat prüft Pläne und Pull Requests. Luca
-  trägt die Reviews in den Agent-Chat und entscheidet, was übernommen wird. Gemergt
-  wird nur über Lucas Konto.
+trägt die Reviews in den Agent-Chat und entscheidet, was übernommen wird. Gemergt
+wird nur über Lucas Konto.
 - **Vorgaben zu Umfang und Stil.** Kein Over-Engineering, kurze Texte, Deutsch für
-  alles Lesbare, keine Regel- oder Issue-Verweise im Notebook, jede Formel mit
-  Erklärung aller Variablen.
+alles Lesbare, keine Regel- oder Issue-Verweise im Notebook, jede Formel mit
+Erklärung aller Variablen.
 - **Verstehen.** Luca liess sich Code und Begriffe erklären (U-Net, Vorwärts- und
-  Rückwärtsprozess, ELBO, EMA, LR-Warm-up, KID-Teilmengen, einzelne Codezeilen),
-  schaute ein Video zu DDPM, formulierte sein Verständnis in eigenen Worten und liess
-  es von der KI streng prüfen. Eine lokale Erklärseite zum Vorwärtsprozess entstand
-  ausdrücklich aus seinen eigenen Formulierungen.
+Rückwärtsprozess, ELBO, EMA, LR-Warm-up, KID-Teilmengen, einzelne Codezeilen),
+schaute ein Video zu DDPM, formulierte sein Verständnis in eigenen Worten und liess
+es von der KI streng prüfen. Eine lokale Erklärseite zum Vorwärtsprozess entstand
+ausdrücklich aus seinen eigenen Formulierungen.
 - **Hinterfragen.** Beispiele: schwarze Bildraster in W&B selbst bemerkt, Verdacht auf
-  gleiche Seeds bei fast deckungsgleichen Kurven, KID gegen Test kleiner als gegen
-  Train, Train-Loss über Val-Loss, Notation von ᾱ_t. Das Fazit zur KID liess er in
-  zwei Chats getrennt erstellen und verglich sie.
+gleiche Seeds bei fast deckungsgleichen Kurven, KID gegen Test kleiner als gegen
+Train, Train-Loss über Val-Loss, Notation von ᾱ_t. Das Fazit zur KID liess er in
+zwei Chats getrennt erstellen und verglich sie.
 - **Training.** Luca startete die drei Baseline-Läufe in seinem Terminal auf dem
-  MacBook (M4 Pro) und überwachte sie.
+MacBook (M4 Pro) und überwachte sie.
 
 ## Beispiele aus den Issues
 
 Jedes Issue lief nach demselben Muster: Ein Agent plante und setzte um, der Koordinator prüfte, Luca entschied und mergte. Zwei Beispiele:
 
-| Issue (PR) | Was die KI gemacht hat | Was Luca entschieden hat | Wie geprüft |
-|---|---|---|---|
-| [1.04] Hyperparameter (#41) | Herleitung jedes Werts mit Quelle in `configs/baseline_provenance.yaml` | Herleitung aus der Literatur verlangt, Rückfragen beantwortet | Koordinator prüfte die Zitate am offiziellen Code und die Seitenzahlen im Paper |
-| [1.03] Metriken (#44) | Entscheidungsgrundlage zu KID, FID und Alternativen, Notebook-Abschnitt Schritt 1 | Nur KID statt KID und FID, 1'000 statt 3'000 erzeugte Bilder | Belege bei Bińkowski et al. 2018 durch die KI, Review des Koordinators |
+
+| Issue (PR)                    | Was die KI gemacht hat                                                            | Was Luca entschieden hat                                      | Wie geprüft                                                                     |
+| ----------------------------- | --------------------------------------------------------------------------------- | ------------------------------------------------------------- | ------------------------------------------------------------------------------- |
+| \[1.04\] Hyperparameter (#41) | Herleitung jedes Werts mit Quelle in `configs/baseline_provenance.yaml`           | Herleitung aus der Literatur verlangt, Rückfragen beantwortet | Koordinator prüfte die Zitate am offiziellen Code und die Seitenzahlen im Paper |
+| \[1.03\] Metriken (#44)       | Entscheidungsgrundlage zu KID, FID und Alternativen, Notebook-Abschnitt Schritt 1 | Nur KID statt KID und FID, 1'000 statt 3'000 erzeugte Bilder  | Belege bei Bińkowski et al. 2018 durch die KI, Review des Koordinators          |
+
 
 Die übrigen Issues stehen mit Beschreibung in den Pull Requests #38 bis #50.
 
@@ -59,34 +63,29 @@ Drei Beispiele je Art. Alle Werte mit Quelle stehen in `configs/baseline_provena
 
 **Von der KI vorgeschlagen:**
 
-| Wert | Herkunft | Prüfung durch Luca |
-|---|---|---|
-| LR-Warm-up 5'000 Schritte | von der KI aus dem offiziellen Code übernommen | Lernkurve angesehen: kein starkes Rauschen, darum beibehalten |
-| KID über 100 Teilmengen mit je 500 Bildern | Vorschlag der KI nach Bińkowski et al. 2018 | Grund erklären lassen, nicht selbst hergeleitet |
-| Schwellen des Overfit-Checks (16 Bilder, 4'000 Schritte) | Überlegung der KI | übernommen, nicht selbst hergeleitet |
+
+| Wert                                                     | Herkunft                                       | Prüfung durch Luca                                            |
+| -------------------------------------------------------- | ---------------------------------------------- | ------------------------------------------------------------- |
+| LR-Warm-up 5'000 Schritte                                | von der KI aus dem offiziellen Code übernommen | Lernkurve angesehen: kein starkes Rauschen, darum beibehalten |
+| KID über 100 Teilmengen mit je 500 Bildern               | Vorschlag der KI nach Bińkowski et al. 2018    | Grund erklären lassen, nicht selbst hergeleitet               |
+| Schwellen des Overfit-Checks (16 Bilder, 4'000 Schritte) | Überlegung der KI                              | übernommen, nicht selbst hergeleitet                          |
+
 
 **Aus dem Paper übernommen** (Ho et al. 2020, Anhang B):
 
-| Wert | Prüfung durch Luca |
-|---|---|
-| T = 1'000 Schritte, β linear von 10⁻⁴ bis 0.02 | Vorwärtsprozess selbst nachvollzogen |
-| Adam mit Lernrate 2 × 10⁻⁴ | übernommen |
-| EMA der Gewichte mit 0.9999 | übernommen, Bedeutung erklären lassen |
+
+| Wert                                           | Prüfung durch Luca |
+| ---------------------------------------------- | ------------------ |
+| T = 1'000 Schritte, β linear von 10⁻⁴ bis 0.02 | übernommen         |
+| Adam mit Lernrate 2 × 10⁻⁴                     | übernommen         |
+| EMA der Gewichte mit 0.9999                    | übernommen         |
+
 
 **Von Luca entschieden:**
 
-| Entscheid | Hintergrund |
-|---|---|
-| Nur KID, kein FID | Die KI hatte KID und FID empfohlen |
-| 1'000 erzeugte Bilder pro Modell und Seed | Die KI hatte 3'000 empfohlen |
-| Split 80/20, stratifiziert | wie in der DEL-Mini-Challenge |
 
-## Grenzen
-
-- Der Code in `src/vdl/`, die Issues, die PR-Beschreibungen und der grösste Teil
-  der Notebook-Texte stammen von der KI. Die Commits laufen unter Lucas Namen.
-- Die Quellen der Hyperparameter (Seitenzahlen, Permalinks in den offiziellen Code)
-  hat die KI im Review nachgeschlagen, nicht Luca.
-- Viele Werte hat Luca übernommen, ohne sie selbst herzuleiten (Tabelle oben).
-  Zum Verständnis nutzte er Erklärungen der KI, ein Video, eigene Zusammenfassungen
-  und Nachfragen zu einzelnen Codezeilen.
+| Entscheid                                 | Hintergrund                        |
+| ----------------------------------------- | ---------------------------------- |
+| Nur KID, kein FID                         | Die KI hatte KID und FID empfohlen |
+| 1'000 erzeugte Bilder pro Modell und Seed | Die KI hatte 3'000 empfohlen       |
+| Split 80/20, stratifiziert                | wie in der DEL-Mini-Challenge      |
