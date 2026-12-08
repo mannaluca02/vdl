@@ -8,6 +8,7 @@
 - ``results/<run>/mse_per_t.csv``: MSE der Rauschvorhersage pro Zeitschritt
   auf festen Val-Bildern mit festem Rauschen
 - ``results/<run>/grid.png``: die ersten 64 erzeugten Bilder, nicht ausgewählt
+- ``results/<run>/colors.csv``: mittlere Farbe pro erzeugtem Bild und Kanal
 
 Danach hängt :func:`upload_wandb` Modell und erzeugte Bilder als Artefakte
 und die KID als Summary an den W&B-Run des Trainings.
@@ -48,11 +49,11 @@ from tqdm import tqdm
 
 from vdl.data import load_split, to_model, to_uint8
 from vdl.diffusion import DiffusionSchedule, linear_schedule, per_sample_mse, predict_eps, q_sample, sample
-from vdl.report import GRID_FILE, METRICS_FILE, MSE_FILE, fmt_count, repo_root, results_dir
+from vdl.report import COLOR_COLUMNS, COLORS_FILE, GRID_FILE, METRICS_FILE, MSE_FILE, fmt_count, repo_root, results_dir
 from vdl.train import WANDB_ENTITY, WANDB_PROJECT, pick_device
 from vdl.unet import build_model
 
-__all__ = ["evaluate", "generate", "inception_features", "kid", "load_ema", "main", "mse_per_t", "upload_wandb"]
+__all__ = ["evaluate", "generate", "image_colors", "inception_features", "kid", "load_ema", "main", "mse_per_t", "upload_wandb"]
 
 # Erzeugte Bilder pro Modell und Seed. Gleich gross sind die Stichprobe aus dem
 # Train-Split für den Bezugspunkt Real gegen Real und die Rauschbilder.
@@ -287,6 +288,18 @@ def mse_per_t(model: nn.Module, cfg: dict[str, Any], device: torch.device) -> pd
 # --------------------------------------------------------------------------
 
 
+def image_colors(images: np.ndarray) -> pd.DataFrame:
+    """Mittlere Farbe pro Bild und Kanal (0 bis 255), wie ``mean_*`` im Manifest.
+
+    Raises:
+        ValueError: wenn ``images`` nicht ``uint8`` mit Form ``(N, H, W, 3)`` ist.
+    """
+    if images.dtype != np.uint8 or images.ndim != 4 or images.shape[-1] != 3:
+        raise ValueError(f"erwartet uint8 (N, H, W, 3), erhalten: {images.dtype} {images.shape}")
+    means = images.reshape(len(images), -1, 3).mean(axis=1)
+    return pd.DataFrame(means, columns=list(COLOR_COLUMNS)).round(2)
+
+
 def _save_grid(images: np.ndarray, path: Path) -> None:
     """Speichert die ersten ``GRID_N`` Bilder als Raster mit 8 Spalten, ohne Auswahl."""
     x = torch.from_numpy(images[:GRID_N]).permute(0, 3, 1, 2)
@@ -321,7 +334,7 @@ def evaluate(
     n_generated: int = N_GENERATED,
     subset_size: int = KID_SUBSET_SIZE,
 ) -> dict[str, Any]:
-    """Wertet einen Lauf aus und schreibt ``metrics.json``, ``mse_per_t.csv`` und ``grid.png``.
+    """Wertet einen Lauf aus und schreibt ``metrics.json``, ``mse_per_t.csv``, ``grid.png`` und ``colors.csv``.
 
     ``n_generated`` und ``subset_size`` weichen nur für einen schnellen
     Probelauf von den Standardwerten ab. Die verwendeten Werte stehen in
@@ -364,6 +377,7 @@ def evaluate(
     (run_dir / METRICS_FILE).write_text(json.dumps(metrics, indent=2) + "\n", encoding="utf-8")
     mse_per_t(model, cfg, device).to_csv(run_dir / MSE_FILE, index=False)
     _save_grid(gen["images"], run_dir / GRID_FILE)
+    image_colors(gen["images"]).to_csv(run_dir / COLORS_FILE, index=False)
     # Erst nach dem Schreiben der Dateien: Ein Fehler beim Upload verliert keine Resultate.
     upload_wandb(run, metrics)
     return metrics

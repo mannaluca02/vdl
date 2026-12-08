@@ -26,6 +26,8 @@ Datei                Inhalt                                                     
                      mse, mse_se`` (``mse_se``: Standardfehler über die
                      ausgewerteten Bilder)
 <run>/grid.png       festes, nicht ausgewähltes Raster erzeugter Bilder         #10
+<run>/colors.csv     mittlere Farbe pro erzeugtem Bild, Spalten ``mean_r,       #15
+                     mean_g, mean_b`` (0 bis 255, wie im Manifest)
 checks.json          Liste der Korrektheitschecks, je ein Objekt mit ``name,    #11
                      expected, observed, passed``, weitere Schlüssel erlaubt
 checks_overfit.jpg   Loss-Kurve und Samples des Overfit-Checks                  #11
@@ -72,6 +74,7 @@ HISTORY_FILE = "history.csv"
 METRICS_FILE = "metrics.json"
 MSE_FILE = "mse_per_t.csv"
 GRID_FILE = "grid.png"
+COLORS_FILE = "colors.csv"
 CHECKS_FILE = "checks.json"
 CHECKS_FIGURE = "checks_overfit.jpg"
 FORWARD_FIGURE = "diffusion_forward.jpg"
@@ -88,6 +91,7 @@ DATA_FIGURES: dict[str, str] = {
 HISTORY_COLUMNS: tuple[str, ...] = ("step", "epoch", "train_loss", "val_loss")
 HISTORY_COMPLETE_COLUMNS: tuple[str, ...] = ("step", "epoch")
 MSE_COLUMNS: tuple[str, ...] = ("t", "mse", "mse_se")
+COLOR_COLUMNS: tuple[str, ...] = ("mean_r", "mean_g", "mean_b")
 CHECK_KEYS: tuple[str, ...] = ("name", "expected", "observed", "passed")
 MANIFEST_COLUMNS: tuple[str, ...] = (
     "id",
@@ -425,6 +429,16 @@ def load_mse_per_t(run: str) -> pd.DataFrame:
     if not df["t"].is_unique:
         raise ValueError(f"{path}: doppelte Zeitschritte in „t“")
     return df.sort_values("t", ignore_index=True)
+
+
+def load_colors(run: str) -> pd.DataFrame:
+    """Lädt ``results/<run>/colors.csv``, die mittlere Farbe pro erzeugtem Bild."""
+    path = _run_file(run, COLORS_FILE)
+    df = pd.read_csv(path)
+    _check_columns(df, COLOR_COLUMNS, path)
+    if df[list(COLOR_COLUMNS)].isna().any().any():
+        raise ValueError(f"{path}: leere Werte in {list(COLOR_COLUMNS)}")
+    return df
 
 
 def grid_path(run: str) -> Path:
