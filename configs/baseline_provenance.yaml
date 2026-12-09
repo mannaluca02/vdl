@@ -70,7 +70,7 @@ rows:
       - {text: "run_cifar.py, Z. 136 (fixedlarge)", url: "https://github.com/hojonathanho/diffusion/blob/1e0dceb3b3495bbe19116a5e1b3596cd0706c543/scripts/run_cifar.py#L136"}
       - {text: "diffusion_utils_2.py, Z. 151 bis 159 und 186 (clip_denoised)", url: "https://github.com/hojonathanho/diffusion/blob/1e0dceb3b3495bbe19116a5e1b3596cd0706c543/diffusion_tf/diffusion_utils_2.py#L151-L159"}
     deviation: Die Begrenzung von x_0 steht nur im offiziellen Code, nicht in Algorithmus 2 des Papers.
-    reason: Laut Paper liefern σ²_t = β_t und σ²_t = β̃_t ähnliche Resultate. Der offizielle CIFAR-Lauf verwendet β_t. Ohne Begrenzung drifteten die Samples im Overfit-Check (Schritt 5) in die Sättigung, mit Begrenzung entsprechen sie den Trainingsbildern.
+    reason: Laut Paper liefern σ²_t = β_t und σ²_t = β̃_t ähnliche Resultate. Der offizielle CIFAR-Lauf verwendet β_t und begrenzt die Schätzung von x_0 (clip_denoised). Ohne Begrenzung drifteten die Samples in einem früheren Lauf des Overfit-Checks in die Sättigung (Schritt 5).
     limitation: false
 
   - item: Zeitinformation
@@ -317,5 +317,5 @@ rows:
       - {text: "unet.py, Z. 53, 80 und 143", url: "https://github.com/hojonathanho/diffusion/blob/1e0dceb3b3495bbe19116a5e1b3596cd0706c543/diffusion_tf/models/unet.py#L53"}
       - {text: "nn.py, Z. 10 und 11 (default_init)", url: "https://github.com/hojonathanho/diffusion/blob/1e0dceb3b3495bbe19116a5e1b3596cd0706c543/diffusion_tf/nn.py#L10-L11"}
     deviation: ""
-    reason: "Wie im Original. default_init ist variance_scaling mit fan_avg und Gleichverteilung, also Xavier-uniform. Die Null-Schichten erhalten dort Skala 1e-10, weil TensorFlow Skala 0 nicht zulässt; hier exakt 0, das ist gleichwertig. Jeder Block startet als Identität, das Netz sagt anfangs null voraus. Der Loss bei Initialisierung liegt darum bei 1 (Check 4 in Schritt 5)."
+    reason: "Wie im Original. default_init ist variance_scaling mit fan_avg und Gleichverteilung, also Xavier-uniform. Die Null-Schichten erhalten dort Skala 1e-10, weil TensorFlow Skala 0 nicht zulässt; hier exakt 0, das ist gleichwertig. Jeder Block startet als Identität, das Netz sagt anfangs null voraus. Der Loss bei Initialisierung liegt darum bei 1 (Check 3 in Schritt 5)."
     limitation: false
