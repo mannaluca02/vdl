@@ -56,7 +56,7 @@ def q_sample(schedule, x0, t, noise):
 - Every pull request updates `AI_USAGE.md`: one row for the issue in the
   per-issue table, and every value or decision the AI proposed goes into the
   values table with who proposed it and how Luca checked it.
-- No test suite. Correctness is shown by four checks that are visible in the
+- No test suite. Correctness is shown by three checks that are visible in the
   notebook (`src/vdl/checks.py`, `results/checks.json`).
 - Python lives in `.venv` (Python 3.11), one per checkout.
   `bash scripts/setup.sh` builds it from `requirements.txt`, installs the

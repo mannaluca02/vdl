@@ -129,8 +129,12 @@ def format_value(value: Any) -> str:
     return str(value)
 
 
-def provenance_table(cfg: dict[str, Any], prov: dict[str, Any], group: str) -> pd.DataFrame:
-    """Tabelle einer Gruppe mit Quellen als Markdown-Links, für :func:`vdl.report.md_table`."""
+def provenance_table(cfg: dict[str, Any], prov: dict[str, Any]) -> pd.DataFrame:
+    """Tabelle der Zeilen, die vom Paper abweichen oder als Limitation markiert sind.
+
+    Quellen als Markdown-Links, für :func:`vdl.report.md_table`. Alle übrigen
+    Zeilen stehen nur in der Provenance-Datei.
+    """
     flat = flatten(cfg)
     return pd.DataFrame(
         {
@@ -141,7 +145,7 @@ def provenance_table(cfg: dict[str, Any], prov: dict[str, Any], group: str) -> p
             "Begründung": row["reason"],
         }
         for row in prov["rows"]
-        if row["group"] == group
+        if row["deviation"] or row["limitation"]
     )
 
 

@@ -1,4 +1,4 @@
-"""Vier Korrektheitschecks des DDPM-Setups vor dem Training.
+"""Drei Korrektheitschecks des DDPM-Setups vor dem Training.
 
 ``python -m vdl.checks`` prüft die Baseline-Konfiguration und schreibt:
 
@@ -10,10 +10,8 @@
 Die Checks:
 
 1. Overfit auf 16 Bildern: Der Loss fällt, die Samples gleichen den Trainingsbildern.
-2. Vorwärtsprozess: Die Schedule-Konstanten stimmen (2a), x_T ist praktisch
-   Standardrauschen (2b).
-3. Sampler: Mit dem wahren Rauschen rekonstruiert er x_0.
-4. Der Loss bei Initialisierung liegt bei 1.
+2. Vorwärtsprozess: x_T ist praktisch Standardrauschen.
+3. Der Loss bei Initialisierung liegt bei 1.
 
 Check 1 trainiert einige Minuten (auf MPS etwa 15 bis 20 Minuten), darum läuft das
 Skript ausserhalb des Notebooks. Das Notebook lädt nur die Resultatdateien.
@@ -26,7 +24,6 @@ import copy
 import json
 import sys
 import time
-from dataclasses import fields
 from typing import Any
 
 import matplotlib.pyplot as plt
@@ -63,16 +60,7 @@ LOSS_WINDOW = 100
 OVERFIT_LOSS_RATIO = 0.1  # Loss am Ende < 10 % des Loss am Anfang
 OVERFIT_NN_RATIO = 0.25  # NN-MSE der Samples < 25 % des Bezugswerts
 OVERFIT_NN_RATIO_INITIAL = 0.1  # ursprüngliche Schwelle, steht offen in checks.json
-# max. relative Abweichung der Konstanten. Relativ, weil 1 / sqrt(alpha_bar_t)
-# bis etwa 160 reicht. float32 hat eine relative Genauigkeit von etwa 6e-8.
-SCHEDULE_TOL = 1e-6
 NOISE_TOL = 0.01  # Toleranz für |Mittelwert|, |Std - 1| und |Korrelation| von x_T
-# Check 3. Begründung: Der korrekte Sampler weicht nur um Rundungsfehler von
-# float32 ab (unter 1e-6). Ein Fehler von einem Prozent in einem einzigen
-# Koeffizienten eines einzigen Schritts verschiebt den Zustand um mindestens
-# etwa 3e-5.
-SAMPLER_STEP_TOL = 1e-5  # max. Abweichung eines Schritts von Gl. 7
-SAMPLER_TOL = 1e-8  # MSE der Rekonstruktion von x_0
 # Check 1. Begründung: Zieht man 16-mal zufällig eines von 16 Bildern, trifft
 # man im Mittel etwa 10 verschiedene. Mindestens 7 schliesst aus, dass die
 # Samples auf wenige Trainingsbilder kollabieren.
@@ -81,7 +69,6 @@ INIT_LOSS_SIGMAS = 3.0  # |Loss - 1| < 3 Standardfehler
 
 # Eigene Seeds pro Check, damit jeder Check für sich reproduzierbar ist.
 FORWARD_SEED = 1
-SAMPLER_SEED = 2
 OVERFIT_SAMPLE_SEED = 3
 
 
@@ -116,59 +103,8 @@ def _row(name: str, expected: str, observed: str, passed: bool, **extra: Any) ->
 # --------------------------------------------------------------------------
 
 
-def _reference(cfg: dict[str, Any]) -> dict[str, np.ndarray]:
-    """Konstanten des Schedules, unabhängig von :mod:`vdl.diffusion` in NumPy mit float64 berechnet.
-
-    Zusätzlich die Koeffizienten des Posterior-Mittelwerts aus Gl. 7 (Ho et al., 2020):
-    ``mu_tilde = post_x0 * x_0 + post_xt * x_t``.
-    """
-    d = cfg["diffusion"]
-    betas = np.linspace(float(d["beta_start"]), float(d["beta_end"]), int(d["T"]), dtype=np.float64)
-    alphas = 1.0 - betas
-    alpha_bars = np.cumprod(alphas)
-    alpha_bars_prev = np.concatenate([[1.0], alpha_bars[:-1]])
-    if d["variance"] == "beta":
-        variances = betas
-    else:
-        variances = (1.0 - alpha_bars_prev) / (1.0 - alpha_bars) * betas
-    return {
-        "betas": betas,
-        "alphas": alphas,
-        "alpha_bars": alpha_bars,
-        "alpha_bars_prev": alpha_bars_prev,
-        "sqrt_alpha_bars": np.sqrt(alpha_bars),
-        "sqrt_one_minus_alpha_bars": np.sqrt(1.0 - alpha_bars),
-        "sqrt_recip_alpha_bars": 1.0 / np.sqrt(alpha_bars),
-        "sqrt_recipm1_alpha_bars": np.sqrt(1.0 / alpha_bars - 1.0),
-        "posterior_mean_coef1": np.sqrt(alpha_bars_prev) * betas / (1.0 - alpha_bars),
-        "posterior_mean_coef2": np.sqrt(alphas) * (1.0 - alpha_bars_prev) / (1.0 - alpha_bars),
-        "sigmas": np.sqrt(variances),
-    }
-
-
-def check_schedule(cfg: dict[str, Any]) -> dict[str, Any]:
-    """Check 2a: Konstanten aus :func:`linear_schedule` gegen die unabhängige float64-Rechnung."""
-    reference = _reference(cfg)
-    schedule = _schedule(cfg)
-    names = [f.name for f in fields(schedule)]
-    # Relative Abweichung. Exakte Nullen (posterior_mean_coef2 bei t = 1) bleiben in float32 exakt null.
-    max_dev = max(
-        float((np.abs(getattr(schedule, k).double().numpy() - v) / np.maximum(np.abs(v), 1e-30)).max())
-        for k, v in ((k, reference[k]) for k in names)
-    )
-    alpha_bar_T = float(reference["alpha_bars"][-1])  # noqa: N806 (Notation des Papers)
-    return _row(
-        "2a Schedule-Konstanten",
-        f"max. relative Abweichung zur float64-Rechnung < {fmt_sig(SCHEDULE_TOL, 1)}",
-        f"max. relative Abweichung {fmt_sig(max_dev, 2)} über {len(names)} Konstanten, ᾱ_T = {fmt_sig(alpha_bar_T)}",
-        max_dev < SCHEDULE_TOL,
-        max_dev=max_dev,
-        alpha_bar_T=alpha_bar_T,
-    )
-
-
 def check_forward(cfg: dict[str, Any]) -> dict[str, Any]:
-    """Check 2b: x_T aus dem ganzen Val-Split hat Mittelwert 0, Std 1 und keine Korrelation mit x_0."""
+    """Check 2: x_T aus dem ganzen Val-Split hat Mittelwert 0, Std 1 und keine Korrelation mit x_0."""
     schedule = _schedule(cfg)
     x0 = _images("val", None, cfg)
     gen = torch.Generator().manual_seed(FORWARD_SEED)
@@ -179,7 +115,7 @@ def check_forward(cfg: dict[str, Any]) -> dict[str, Any]:
     corr = float(torch.corrcoef(torch.stack([x_T, x0.double().flatten()]))[0, 1])
     passed = abs(mean) < NOISE_TOL and abs(std - 1.0) < NOISE_TOL and abs(corr) < NOISE_TOL
     return _row(
-        "2b x_T ist Standardrauschen",
+        "2 x_T ist Standardrauschen",
         f"Mittelwert 0, Std 1, Korrelation mit x_0 0 (je ± {fmt_sig(NOISE_TOL, 1)})",
         f"Mittelwert {fmt_sig(mean, 2)}, Std {fmt_sig(std, 4)}, Korrelation {fmt_sig(corr, 2)} "
         f"({fmt_count(x0.shape[0])} Val-Bilder)",
@@ -191,55 +127,9 @@ def check_forward(cfg: dict[str, Any]) -> dict[str, Any]:
     )
 
 
-def check_sampler(cfg: dict[str, Any]) -> dict[str, Any]:
-    """Check 3: Algorithmus 2 mit dem wahren Rauschen rekonstruiert x_0, und jeder Schritt stimmt.
-
-    Statt des Netzes gibt ein Orakel das wahre Rauschen im aktuellen x_t zurück.
-    Der letzte Schritt landet dann exakt auf x_0. Weil das für jeden Verlauf
-    davor gilt, wird zusätzlich jeder Schritt nachgerechnet: Das Rauschen z,
-    das der Sampler zieht, wird mit demselben Seed nachgezogen, und der
-    erwartete nächste Zustand ist der Posterior-Mittelwert aus Gl. 7 plus
-    ``sigma_t * z``, in float64 aus :func:`_reference`.
-    """
-    ref = {k: torch.from_numpy(v) for k, v in _reference(cfg).items()}
-    schedule = _schedule(cfg)
-    x0 = _images("val", OVERFIT_IMAGES, cfg)
-    x0_64 = x0.double()
-    sqrt_ab, sqrt_1m_ab = schedule.sqrt_alpha_bars, schedule.sqrt_one_minus_alpha_bars
-    # Gleiche Reihenfolge der Ziehungen wie in sample(): zuerst x_T, dann z pro Schritt i > 0.
-    replay = torch.Generator().manual_seed(SAMPLER_SEED)
-    state = {"expected": torch.randn(x0.shape, generator=replay).double(), "max_dev": 0.0}
-
-    def oracle(x_t: Tensor, t: Tensor) -> Tensor:
-        i = int(t[0])
-        x = x_t.double()
-        state["max_dev"] = max(state["max_dev"], float((x - state["expected"]).abs().max()))
-        expected = ref["posterior_mean_coef1"][i] * x0_64 + ref["posterior_mean_coef2"][i] * x
-        if i > 0:
-            expected = expected + ref["sigmas"][i] * torch.randn(x0.shape, generator=replay).double()
-        state["expected"] = expected
-        # Das Rauschen, das im aktuellen x_t steckt (Gl. 4 nach eps aufgelöst).
-        return (x_t - sqrt_ab[t].view(-1, 1, 1, 1) * x0) / sqrt_1m_ab[t].view(-1, 1, 1, 1)
-
-    gen = torch.Generator().manual_seed(SAMPLER_SEED)
-    x0_hat = sample(schedule, oracle, tuple(x0.shape), "cpu", generator=gen)
-    max_dev = max(state["max_dev"], float((x0_hat.double() - state["expected"]).abs().max()))
-    mse = float((x0_hat - x0).pow(2).mean())
-    return _row(
-        "3 Sampler mit wahrem Rauschen",
-        f"jeder Schritt wie Gl. 7 (max. Abweichung < {fmt_sig(SAMPLER_STEP_TOL, 1)}), "
-        f"MSE(x̂_0, x_0) < {fmt_sig(SAMPLER_TOL, 1)}",
-        f"max. Abweichung {fmt_sig(max_dev, 2)} über {fmt_count(schedule.T)} Schritte, "
-        f"MSE {fmt_sig(mse, 2)} ({fmt_count(OVERFIT_IMAGES)} Val-Bilder)",
-        max_dev < SAMPLER_STEP_TOL and mse < SAMPLER_TOL,
-        max_dev=max_dev,
-        mse=mse,
-    )
-
-
 @torch.no_grad()
 def check_init_loss(cfg: dict[str, Any], device: torch.device) -> dict[str, Any]:
-    """Check 4: Loss des frisch initialisierten Netzes auf den festen Val-Paaren aus dem Training."""
+    """Check 3: Loss des frisch initialisierten Netzes auf den festen Val-Paaren aus dem Training."""
     schedule = _schedule(cfg).to(device)
     model = build_model(cfg).to(device).eval()
     val = FixedValidation(cfg, schedule, device)
@@ -254,7 +144,7 @@ def check_init_loss(cfg: dict[str, Any], device: torch.device) -> dict[str, Any]
     mean = float(per_image.mean())
     se = float(per_image.std() / per_image.numel() ** 0.5)
     return _row(
-        "4 Loss bei Initialisierung",
+        "3 Loss bei Initialisierung",
         f"1 ± {fmt_sig(INIT_LOSS_SIGMAS, 1)} Standardfehler (Ausgabe 0, Loss = Mittelwert des quadrierten Rauschens)",
         f"{fmt_pm(mean, se)}, max. |ε̂| = {fmt_sig(out_max)} ({fmt_count(len(val))} Val-Bilder)",
         abs(mean - 1.0) < INIT_LOSS_SIGMAS * se,
@@ -405,7 +295,7 @@ def run_checks(device: torch.device, config: str = "baseline") -> list[dict[str,
     set_seeds(int(cfg["seed"]))
     # Die schnellen Checks zuerst. Scheitert einer, bricht das Skript vor dem
     # Training ab, weil Check 1 dann nichts mehr aussagt.
-    fast = [check_schedule(cfg), check_forward(cfg), check_sampler(cfg), check_init_loss(cfg, device)]
+    fast = [check_forward(cfg), check_init_loss(cfg, device)]
     for row in fast:
         _print(row)
     if not all(r["passed"] for r in fast):

@@ -233,7 +233,7 @@ def loss_simple(
     # Begründung: Mittelwert statt Summe über Pixel und Kanäle (Algorithmus 1
     # schreibt die quadrierte L2-Norm). Das ändert nur die Skala um einen
     # konstanten Faktor, entspricht dem offiziellen Code und ergibt bei
-    # Initialisierung einen Loss von etwa 1 (Check 4 in #11).
+    # Initialisierung einen Loss von etwa 1 (Check 3 in #11).
     t = _randint(schedule.T, (x0.shape[0],), x0.device, generator)
     noise = _randn(x0.shape, x0.device, x0.dtype, generator)
     x_t = q_sample(schedule, x0, t, noise)
