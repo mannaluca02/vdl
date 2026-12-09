@@ -55,6 +55,7 @@ Jedes Issue lief nach demselben Muster: Ein Agent plante und setzte um, der Koor
 | \[1.03\] Metriken (#44)       | Entscheidungsgrundlage zu KID, FID und Alternativen, Notebook-Abschnitt Schritt 1 | Nur KID statt KID und FID, 1'000 statt 3'000 erzeugte Bilder  | Belege bei Bińkowski et al. 2018 durch die KI, Review des Koordinators          |
 | \[1.14\] Baseline-Resultate (#53) | Fazits, Farbvergleich der Samples, W&B-Report per Skript, Merge mit dem Freeze-Stand | Farbvergleich verlangt, Aufbau des Reports, Skript und Bibliothek gelöscht, main als Basis beim Merge | Report und Notebook selbst angesehen, Feedback zum Report eingeholt |
 | \[1.15\] Fazit und Hypothese (#54) | Hypothesen aus Ho et al. und Sun et al. abgeleitet, Nachweisgrenze aus der Streuung der Seeds berechnet, Fazit-Texte, Faktencheck der Zitate und der Statistik durch einen Subagenten | Fazit sehr kurz und Hypothese aus den Papern verlangt, zwei Teilhypothesen gewählt | Rückfragen zum Signifikanztest und zur Bedeutung von Power 0.8, Erklärung erhalten |
+| \[2.06\] Notebook kürzen (#55) | Plan mit Rückfragen, alle Abschnitte gekürzt, zwei Checks entfernt, Unterabschnitt zu Gleichung 11, Merge mit main, Vergleichsseite alt gegen neu (lokal, nicht im Repo) | Alle Formeln mit Erklärung behalten, rund 4'000 Wörter statt eines Drittels weniger, Vergleich nebeneinander verlangt | Vergleichsseite verlangt, danach Commit freigegeben. Lauf im frischen Klon durch die KI |
 
 
 Die übrigen Issues stehen mit Beschreibung in den Pull Requests #38 bis #50.
@@ -79,6 +80,10 @@ Bis Checkpoint 1 drei Beispiele je Art, danach jeder Wert und Entscheid aus den 
 | Obergrenze der KID in Teilhypothese 2: unter dem Doppelten der Baseline | von der KI gesetzt, knapp über der stärksten Verschlechterung bei Sun et al. 2025, Tabelle 2 | nachgefragt, ob nicht ein Signifikanztest reicht, Erklärung erhalten, übernommen |
 | Nachweisgrenze per t-Test mit α = 0.05 und Power 0.8     | Vorschlag der KI, Konvention der Power nach Cohen 1988 | Bedeutung der Power erklären lassen, übernommen         |
 | t-Test für zwei unabhängige Gruppen von Seeds, Entscheid über das 95-%-Konfidenzintervall der Differenz | Vorschlag der KI | übernommen, nicht selbst hergeleitet |
+| Check der Schedule-Konstanten zusätzlich zum Sampler-Check entfernt (#55) | Empfehlung der KI, der Check rechnete dieselben Formeln nach | Rückfrage beantwortet, Empfehlung gewählt |
+| Liste in „Abweichungen vom Paper“ durch Verweis auf Schritt 4 ersetzt (#55) | Empfehlung der KI, die Liste wiederholte die Tabelle | Rückfrage beantwortet, Empfehlung gewählt |
+| Zwei Sätze zur Augmentation, angepasste Begründung der Zeile „Sampling“ (#55) | von der KI ergänzt, stand nicht im Plan | im Pull Request offengelegt, nicht separat geprüft |
+| Satz im Fazit von Schritt 5, dass die rohen Gewichte die Schwellen verfehlt hatten (#55) | Inhalt aus dem Issue, von der KI formuliert | zur Bestätigung vorgelegt, nicht separat bestätigt |
 
 
 **Aus dem Paper übernommen** (Ho et al. 2020, Anhang B):
@@ -103,3 +108,5 @@ Bis Checkpoint 1 drei Beispiele je Art, danach jeder Wert und Entscheid aus den 
 | Report-Skript und `wandb-workspaces` gelöscht (#53) | Die KI hatte empfohlen, beides zu behalten |
 | Finale Raster aus dem W&B-Report entfernt, Schieberegler behalten (#53) | eigene Gestaltung des Reports |
 | Fazit Checkpoint 1 sehr kurz, Hypothese aus den Papern ableiten | eigene Vorgabe |
+| Alle Formeln mit Erklärung behalten, rund 4'000 Wörter genügen (#55) | Die KI hatte empfohlen, Nebenformeln zu streichen. Das Issue verlangte ein Drittel weniger Wörter |
+| Vergleich alt gegen neu als zwei Notebook-Versionen nebeneinander (#55) | Die KI hatte einen Textexport mit Git-Diff empfohlen, der war zu unübersichtlich |
