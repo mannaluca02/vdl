@@ -12,7 +12,7 @@ Grundlage sind die Chatverläufe, die Issues, die Pull Requests und die Commits.
 | Codex (OpenAI, `gpt-6.1-sol`)                                                                                      | Themenfindung, Entwurf und Übersetzung von `konzept_mc.md`, Vorbereitung des Initial Agreement, Fragen zur Metrik nach den Coach-Gesprächen. Zweite Meinung zur Issue-Planung bis Checkpoint 1       | 2026-10-10 bis 2026-12-01 |
 | Claude Code (Anthropic, `claude-opus-5`, `claude-opus-5-5`, `claude-fable-5-2`), Koordinator-Chat im Hauptcheckout | Plan und alle Issues, Review von Plänen und Pull Requests, Antworten auf Fragen, Erklärseiten (lokal, nicht im Repo), Antrag für das AWS-Kontingent im Browser, Fazit-Texte, Freeze von Checkpoint 1 | ab 2026-12-01             |
 | Claude Code, ein Agent-Chat pro Issue                                                                              | je ein eigener Orca-Worktree: Plan mit Rückfragen, Umsetzung, Commit und Pull Request                                                                                                                | ab 2026-12-01             |
-| Claude Code, Subagenten                                                                                            | Code-Review durch einen Python-Reviewer in PR #41, #45, #47 und #50                                                                                                                                  | ab 2026-12-01             |
+| Claude Code, Subagenten                                                                                            | Code-Review durch einen Python-Reviewer in PR #41, #45, #47 und #50, Faktencheck der Paper-Zitate und der Statistik für \[1.15\]                                                                     | ab 2026-12-01             |
 | Claude Code, weitere Chats                                                                                         | Modul-Workspace, Frage nach Best Practice für Training ausserhalb des Notebooks (2026-09), Erklärungen zum Paper (2026-10), `scripts/setup.sh`, Rückfragen zu Seeds und KID-Tabelle (2026-12-08)     | 2026-09 bis 2026-12       |
 
 
@@ -54,6 +54,7 @@ Jedes Issue lief nach demselben Muster: Ein Agent plante und setzte um, der Koor
 | \[1.04\] Hyperparameter (#41) | Herleitung jedes Werts mit Quelle in `configs/baseline_provenance.yaml`           | Herleitung aus der Literatur verlangt, Rückfragen beantwortet | Koordinator prüfte die Zitate am offiziellen Code und die Seitenzahlen im Paper |
 | \[1.03\] Metriken (#44)       | Entscheidungsgrundlage zu KID, FID und Alternativen, Notebook-Abschnitt Schritt 1 | Nur KID statt KID und FID, 1'000 statt 3'000 erzeugte Bilder  | Belege bei Bińkowski et al. 2018 durch die KI, Review des Koordinators          |
 | \[1.14\] Baseline-Resultate (#53) | Fazits, Farbvergleich der Samples, W&B-Report per Skript, Merge mit dem Freeze-Stand | Farbvergleich verlangt, Aufbau des Reports, Skript und Bibliothek gelöscht, main als Basis beim Merge | Report und Notebook selbst angesehen, Feedback zum Report eingeholt |
+| \[1.15\] Fazit und Hypothese (#54) | Hypothesen aus Ho et al. und Sun et al. abgeleitet, Nachweisgrenze aus der Streuung der Seeds berechnet, Fazit-Texte, Faktencheck der Zitate und der Statistik durch einen Subagenten | Fazit sehr kurz und Hypothese aus den Papern verlangt, zwei Teilhypothesen gewählt | Rückfragen zum Signifikanztest und zur Bedeutung von Power 0.8, Erklärung erhalten |
 
 
 Die übrigen Issues stehen mit Beschreibung in den Pull Requests #38 bis #50.
@@ -74,6 +75,10 @@ Bis Checkpoint 1 drei Beispiele je Art, danach jeder Wert und Entscheid aus den 
 | Schwellen „sehr dunkel“ < 40 und „sehr hell“ > 200 (#53) | Vorschlag der KI                               | übernommen, nicht selbst hergeleitet                          |
 | Konkrete Fehlerfälle im Raster (#53)                     | Sichtung des Rasters durch die KI              | nicht separat geprüft                                         |
 | Fehlende Raster von Seed 2 in W&B nachgeladen (#53)      | Ursache (Netzausfall) von der KI gefunden      | Upload verlangt, Bilder im Lauf angesehen                     |
+| Zwei Teilhypothesen, MSE und KID                         | Empfehlung der KI, abgeleitet aus Ho et al. 2020 und Sun et al. 2025 | Rückfrage beantwortet, Empfehlung gewählt |
+| Obergrenze der KID in Teilhypothese 2: unter dem Doppelten der Baseline | von der KI gesetzt, knapp über der stärksten Verschlechterung bei Sun et al. 2025, Tabelle 2 | nachgefragt, ob nicht ein Signifikanztest reicht, Erklärung erhalten, übernommen |
+| Nachweisgrenze per t-Test mit α = 0.05 und Power 0.8     | Vorschlag der KI, Konvention der Power nach Cohen 1988 | Bedeutung der Power erklären lassen, übernommen         |
+| t-Test für zwei unabhängige Gruppen von Seeds, Entscheid über das 95-%-Konfidenzintervall der Differenz | Vorschlag der KI | übernommen, nicht selbst hergeleitet |
 
 
 **Aus dem Paper übernommen** (Ho et al. 2020, Anhang B):
@@ -97,3 +102,4 @@ Bis Checkpoint 1 drei Beispiele je Art, danach jeder Wert und Entscheid aus den 
 | Mittlere Farbe der Samples prüfen (#53)   | eigene Idee, wie in der explorativen Analyse |
 | Report-Skript und `wandb-workspaces` gelöscht (#53) | Die KI hatte empfohlen, beides zu behalten |
 | Finale Raster aus dem W&B-Report entfernt, Schieberegler behalten (#53) | eigene Gestaltung des Reports |
+| Fazit Checkpoint 1 sehr kurz, Hypothese aus den Papern ableiten | eigene Vorgabe |
