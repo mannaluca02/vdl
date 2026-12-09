@@ -54,7 +54,7 @@ Jedes Issue lief nach demselben Muster: Ein Agent plante und setzte um, der Koor
 | \[1.04\] Hyperparameter (#41) | Herleitung jedes Werts mit Quelle in `configs/baseline_provenance.yaml`           | Herleitung aus der Literatur verlangt, Rückfragen beantwortet | Koordinator prüfte die Zitate am offiziellen Code und die Seitenzahlen im Paper |
 | \[1.03\] Metriken (#44)       | Entscheidungsgrundlage zu KID, FID und Alternativen, Notebook-Abschnitt Schritt 1 | Nur KID statt KID und FID, 1'000 statt 3'000 erzeugte Bilder  | Belege bei Bińkowski et al. 2018 durch die KI, Review des Koordinators          |
 | \[1.14\] Baseline-Resultate (#53) | Fazits, Farbvergleich der Samples, W&B-Report per Skript, Merge mit dem Freeze-Stand | Farbvergleich verlangt, Aufbau des Reports, Skript und Bibliothek gelöscht, main als Basis beim Merge | Report und Notebook selbst angesehen, Feedback zum Report eingeholt |
-| \[1.15\] Fazit und Hypothese | Hypothesen aus Ho et al. und Sun et al. abgeleitet, Nachweisgrenze aus der Streuung der Seeds berechnet, Fazit-Texte, Faktencheck der Zitate und der Statistik durch einen Subagenten | Fazit sehr kurz und Hypothese aus den Papern verlangt, zwei Teilhypothesen gewählt | Rückfragen zum Signifikanztest und zur Bedeutung von Power 0.8, Erklärung erhalten |
+| \[1.15\] Fazit und Hypothese (#54) | Hypothesen aus Ho et al. und Sun et al. abgeleitet, Nachweisgrenze aus der Streuung der Seeds berechnet, Fazit-Texte, Faktencheck der Zitate und der Statistik durch einen Subagenten | Fazit sehr kurz und Hypothese aus den Papern verlangt, zwei Teilhypothesen gewählt | Rückfragen zum Signifikanztest und zur Bedeutung von Power 0.8, Erklärung erhalten |
 
 
 Die übrigen Issues stehen mit Beschreibung in den Pull Requests #38 bis #50.
