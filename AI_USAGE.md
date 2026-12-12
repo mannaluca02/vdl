@@ -56,6 +56,7 @@ Jedes Issue lief nach demselben Muster: Ein Agent plante und setzte um, der Koor
 | \[1.14\] Baseline-Resultate (#53) | Fazits, Farbvergleich der Samples, W&B-Report per Skript, Merge mit dem Freeze-Stand | Farbvergleich verlangt, Aufbau des Reports, Skript und Bibliothek gelöscht, main als Basis beim Merge | Report und Notebook selbst angesehen, Feedback zum Report eingeholt |
 | \[1.15\] Fazit und Hypothese (#54) | Hypothesen aus Ho et al. und Sun et al. abgeleitet, Nachweisgrenze aus der Streuung der Seeds berechnet, Fazit-Texte, Faktencheck der Zitate und der Statistik durch einen Subagenten | Fazit sehr kurz und Hypothese aus den Papern verlangt, zwei Teilhypothesen gewählt | Rückfragen zum Signifikanztest und zur Bedeutung von Power 0.8, Erklärung erhalten |
 | \[2.06\] Notebook kürzen (#55) | Plan mit Rückfragen, alle Abschnitte gekürzt, zwei Checks entfernt, Unterabschnitt zu Gleichung 11, Merge mit main, Vergleichsseite alt gegen neu (lokal, nicht im Repo) | Alle Formeln mit Erklärung behalten, rund 4'000 Wörter statt eines Drittels weniger, Vergleich nebeneinander verlangt | Vergleichsseite verlangt, danach Commit freigegeben. Lauf im frischen Klon durch die KI |
+| \[2.02\] Vergleichsmodell trainieren | Plan mit Rückfragen, Kurzlauf zur Paarung der Seeds, Startskript mit der Konfiguration als Argument, Prüfung jedes Seeds gegen die Baseline | Lokal statt AWS, die drei Läufe selbst gestartet und überwacht, Evaluation von Seed 0 von Hand nachgeholt | Prüfung nach jedem Seed verlangt, Ergebnisse der KI gelesen |
 
 
 Die übrigen Issues stehen mit Beschreibung in den Pull Requests #38 bis #50.
@@ -84,6 +85,10 @@ Bis Checkpoint 1 drei Beispiele je Art, danach jeder Wert und Entscheid aus den 
 | Liste in „Abweichungen vom Paper“ durch Verweis auf Schritt 4 ersetzt (#55) | Empfehlung der KI, die Liste wiederholte die Tabelle | Rückfrage beantwortet, Empfehlung gewählt |
 | Zwei Sätze zur Augmentation, angepasste Begründung der Zeile „Sampling“ (#55) | von der KI ergänzt, stand nicht im Plan | im Pull Request offengelegt, nicht separat geprüft |
 | Satz im Fazit von Schritt 5, dass die rohen Gewichte die Schwellen verfehlt hatten (#55) | Inhalt aus dem Issue, von der KI formuliert | zur Bestätigung vorgelegt, nicht separat bestätigt |
+| Vergleichsmodell lokal auf dem M4 Pro statt auf AWS | Empfehlung der KI, gleiches Gerät wie die Baseline, AWS verlangte das Upgrade auf den Paid plan | Rückfrage beantwortet, Empfehlung gewählt |
+| Kurzlauf vor dem Training: gleiche Startgewichte und gleicher erster Loss bei gleichem Seed | Vorschlag der KI | Rückfrage beantwortet, Empfehlung gewählt, Ausgabe gelesen |
+| Startskript `checkpoints/run_seed.sh` mit der Konfiguration als Argument, nicht versioniert | Vorschlag der KI, Verallgemeinerung des Skripts der Baseline | Rückfrage beantwortet, Empfehlung gewählt, für Seed 1 und 2 benutzt |
+| Nur Resultatdateien, Notebook unverändert, Auswertung im Folge-Issue | Empfehlung der KI | Rückfrage beantwortet, Empfehlung gewählt |
 
 
 **Aus dem Paper übernommen** (Ho et al. 2020, Anhang B):
