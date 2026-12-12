@@ -1,0 +1,19 @@
+{
+  "kid": 0.018285119466637037,
+  "kid_std": 0.001560235575216771,
+  "kid_train": 0.019563367334576563,
+  "kid_train_std": 0.0016453542619886627,
+  "kid_real": 2.8996489179924366e-05,
+  "kid_real_std": 0.00030855292104351085,
+  "kid_noise": 0.5391715688221076,
+  "kid_noise_std": 0.003622027054930622,
+  "n_generated": 1000,
+  "n_test": 3000,
+  "n_train_ref": 1000,
+  "kid_subset_size": 500,
+  "kid_subsets": 100,
+  "sampling_seconds": 2911.9756291250233,
+  "sampling_device": "mps",
+  "ckpt_step": 30000,
+  "inception": "inception-v3-compat"
+}
